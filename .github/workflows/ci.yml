@@ -17,7 +17,8 @@ jobs:
       - run: npm run test:e2e
         env:
           E2E_FILE: dist/umbral.html
+      - run: node scripts/ux-baseline.mjs
       - uses: actions/upload-artifact@v4
         with:
-          name: umbral-v0.1
+          name: umbral-v0.2-alpha
           path: dist/umbral.html

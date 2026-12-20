@@ -7,3 +7,106 @@ a{color:var(--accent);text-underline-offset:3px}.campaign-choice{display:grid;ga
 @media(max-width:1050px){.mobile-hp{display:inline}}
 @media(max-width:700px){.intro h1{font-size:3.7rem}.game{align-items:stretch}.main{min-height:480px;height:65dvh}.left,.right{max-height:none;overflow:visible}.zone-status{flex-wrap:wrap}.quick-actions button{min-height:36px}.warning,.threat{font-size:.76rem}.right{padding-bottom:24px}.context{margin:.5rem 0}.mobile-hp{display:inline}.launch-card{gap:.85rem}}
 .mobile-feedback{display:none}@media(max-width:700px){.mobile-feedback{display:flex;position:sticky;bottom:0;z-index:4;align-items:center;gap:8px;background:#262218;border:1px solid var(--border);border-radius:8px;padding:8px 10px;box-shadow:0 -4px 18px #13110d9c;font-size:.78rem;line-height:1.4}.mobile-feedback span{flex:1;max-height:3.4em;overflow:auto}.mobile-feedback button{flex-shrink:0;padding:.5rem;font-size:.72rem;color:var(--accent)}}
+
+/* 0.2: present scene, complete action outcome, independent tools. */
+.play-shell{height:100dvh;min-height:0;overflow:hidden;max-width:1400px}
+.play-shell .topbar{height:64px;flex-shrink:0}
+.play-shell footer{padding:10px 0;flex-shrink:0}
+.play-shell .game{grid-template-columns:minmax(0,1fr) minmax(280px,340px);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"scene dock" "scene tools";gap:0 24px;min-height:0;flex:1;margin:22px 0;align-items:stretch;position:relative}
+.play-shell .main{grid-area:scene;height:auto;min-height:0;max-height:none;padding:0;overflow:hidden;display:flex;background:#1f1d17}
+.scene-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-color:var(--border) transparent;padding:32px clamp(20px,4vw,55px) 24px;outline:none}
+.location-title{align-items:start}
+.location-title h1{font-size:clamp(2rem,4vw,3.5rem);line-height:1.15}
+.clock span{font-size:.62rem;letter-spacing:.08em}
+.clock strong{font-size:1.65rem}
+.zone-status{flex-wrap:wrap;margin-top:14px;padding-bottom:14px;gap:7px}
+.zone-status strong{color:#dfc68e;font-weight:600}
+.present-scene{display:grid;gap:14px;margin:18px 0 24px}
+.mission-intro{font:1rem/1.65 Georgia,serif;color:var(--muted);max-width:60ch}
+.scene-description{font:clamp(1.2rem,2.1vw,1.45rem)/1.65 Georgia,serif;color:#f0e5ce;max-width:62ch}
+.companion-status{font-size:.85rem;color:#c8d4a2;border-left:2px solid #92a270;padding-left:10px}
+.play-shell .transcript{display:block;min-height:0;overflow:visible;padding:0;flex:none}
+.action-result{margin-top:18px;display:grid;gap:8px;padding:15px 17px;border-left:2px solid var(--accent);background:#29251c;border-radius:0 8px 8px 0}
+.action-result .entry{font-size:1.04rem;line-height:1.5}
+.action-result .entry.command{background:none;padding:0;font-family:system-ui;font-size:.8rem;color:#d7bd85}
+.action-result .entry.command .prompt-sign{font-size:1rem}
+.history{border-top:1px solid var(--border);padding-top:12px;color:var(--muted);font-size:.82rem}
+.history summary{cursor:pointer;padding:9px 0}
+.history-entries{display:grid;gap:10px;margin-top:12px}
+.history-entries .entry{font-size:.9rem}
+.action-dock{flex:0 0 auto;padding:12px clamp(20px,4vw,55px) 15px;background:#1d1c16;border-top:1px solid var(--border)}
+.command-area{padding:0;border:0}
+.command-area form{padding:4px 10px}
+.command-area .help{min-height:36px}
+.command-area input{font-size:1rem}
+.tool-dock{grid-area:dock;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:0 0 10px}
+.tool-tab{font-size:.79rem;min-height:44px;background:#242118;padding:.55rem .3rem}
+.tool-tab[aria-pressed=true]{color:#e0c990;background:#332c1e;border-color:#a78b54}
+.play-shell .right{grid-area:tools;max-height:none;min-height:0;overflow-y:auto;margin:0;padding:18px;gap:14px;border-top-left-radius:7px;border-top-right-radius:7px}
+.sheet-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--border);padding-bottom:11px}
+.sheet-heading h2{font-size:1.6rem}
+.sheet-heading button{display:none}
+.right-content{gap:8px}
+.right-content h3{color:#d2bd92;font-size:1.06rem}
+.right-content h3 small{font:normal .8rem system-ui;color:var(--muted)}
+.right-content .object{min-height:44px;font-size:.9rem;border-color:#423e32;background:#252219;line-height:1.25}
+.right-content .object:hover,.right-content .object.selected{border-color:var(--accent);background:#332a1d}
+.right-content .exit{background:transparent}
+.exits-heading{margin-top:18px}
+.sneak{min-height:36px;font-size:.73rem}
+.sneak[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+.context{margin:0 0 14px;background:#2b261b}
+.context-actions button,.context-actions select{min-height:44px;font-size:.82rem}
+.credits{margin-top:16px;border-top:1px solid var(--border);padding-top:12px}
+.quick-actions button{min-height:36px}
+.play-shell .warning,.play-shell .threat{margin:0}
+@media(min-width:701px) and (max-width:950px){.play-shell .game{grid-template-columns:minmax(0,1fr) 265px;gap:0 12px}.scene-scroll{padding:22px 20px}.action-dock{padding:12px 20px}.play-shell .right{padding:12px}}
+@media(max-width:700px){
+  .play-shell{padding:0;max-width:none;height:100dvh}
+  .play-shell .topbar{height:48px;padding:0 16px;border-bottom:1px solid var(--border)}
+  .play-shell .mark{width:28px;height:28px;font-size:20px}
+  .play-shell .wordmark small{display:none}
+  .play-shell .wordmark strong{font-size:.85rem}
+  .play-shell footer{display:none}
+  .play-shell .game{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"scene" "dock";gap:0;margin:0;flex:1;min-height:0}
+  .play-shell .main{height:auto;min-height:0;border-radius:0;border:0}
+  .scene-scroll{padding:18px 18px 10px}
+  .location-title h1{font-size:clamp(1.75rem,7vw,2.35rem)}
+  .location-title .eyebrow{font-size:.6rem;letter-spacing:.07em}
+  .clock strong{font-size:1.4rem}
+  .zone-status{margin-top:8px;padding:0 0 10px;font-size:.73rem;gap:5px}
+  .present-scene{gap:12px;margin:14px 0 18px}
+  .scene-description{font-size:1.15rem;line-height:1.6}
+  .mission-intro{font-size:.95rem}
+  .action-result{margin-top:11px;padding:11px 12px;gap:6px}
+  .action-result .entry{font-size:1rem;line-height:1.4}
+  .action-dock{padding:8px 14px 6px}
+  .quick-actions{margin-bottom:6px}
+  .quick-actions button{min-height:44px;font-size:.75rem}
+  .command-area .submit{min-height:44px}
+  .command-area .help{min-height:32px;font-size:.76rem}
+  .tool-dock{grid-template-columns:repeat(5,minmax(0,1fr));gap:0;padding:0 6px env(safe-area-inset-bottom,0px);background:#242117;border-top:1px solid var(--border)}
+  .tool-tab{min-height:48px;border:0;border-radius:0;background:transparent;font-size:clamp(.68rem,3vw,.8rem)}
+  .tool-tab[aria-pressed=true]{border:0;background:transparent;color:var(--muted)}
+  .tool-tab.mobile-active{color:#e0c990;background:#332c1e;box-shadow:inset 0 2px var(--accent)}
+  .play-shell .right{display:none;position:absolute;inset:0 0 48px;z-index:3;border-radius:0;border:0;border-bottom:1px solid var(--border);padding:18px;overflow:auto;overscroll-behavior:contain;background:#211f19}
+  .play-shell .right.sheet-open{display:flex}
+  .sheet-heading button{display:block;min-height:44px}
+  .right-content .object{min-height:48px}
+  .context-actions button,.context-actions select{min-height:44px}
+  .suggestions,.catalog{max-height:100px;overflow-y:auto}
+  .action-dock .end-card{padding:.7rem;gap:.4rem}
+  .action-dock .end-card h2{font-size:1.25rem}
+  .action-dock .end-card .primary{padding:.65rem}
+}
+.scene-actions{display:none}
+@media(min-width:701px){.tool-dock{grid-template-columns:repeat(6,minmax(0,1fr))}.tool-tab{grid-column:span 2}.tool-tab:nth-last-child(-n+2){grid-column:span 3}}
+@media(max-width:700px){
+  .scene-actions{display:grid;gap:9px;margin:18px 0 20px}
+  .scene-actions h3{font-size:.95rem;color:#d2bd92}
+  .scene-actions .section-title{margin-top:3px}
+  .nearby-actions{display:flex;flex-wrap:wrap;gap:6px}
+  .nearby-actions button{font-size:.82rem;padding:.55rem .65rem;min-height:44px;line-height:1.25;text-align:left;border-color:#514735}
+  .nearby-actions button span{color:var(--accent);margin-left:4px}
+  .nearby-actions .nearby-exit{background:transparent}
+}
