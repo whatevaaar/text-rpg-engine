@@ -127,3 +127,9 @@ a{color:var(--accent);text-underline-offset:3px}.campaign-choice{display:grid;ga
 .map-accessible ul{padding-left:18px}
 .evidence small{display:block;font-size:.7rem;color:var(--accent);margin-bottom:.3rem}
 .objective small{font-size:.7rem;color:var(--muted)}
+.encounter{padding:12px;border:1px solid #8b5448;background:#2b211b;border-radius:6px;display:grid;gap:8px}
+.enemy-state{display:flex;justify-content:space-between;gap:10px;font-size:.88rem;color:#ebbcad}
+.enemy-state span{font-size:.78rem;color:#d9b2a3}
+.encounter p{font-size:.81rem;line-height:1.5;color:#d5c1ae}
+.exit>span:first-child{margin-left:0;color:inherit;text-align:left}
+.quick-actions .retreat-action{border-color:#a8755c;color:#ecd0b0}

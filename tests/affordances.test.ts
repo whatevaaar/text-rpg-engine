@@ -37,7 +37,7 @@ describe('Contextual language and actions',()=>{
     const audit=(state:State)=>{const v=view(p,state);for(const a of v.actions){expect(parse(a.command,v),a.command).toEqual({kind:'intent',intent:a.intent});if(!a.reason){const r=step(p,state,a.intent);const typed=parse(a.command,v);if(typed.kind==='intent')expect(step(p,state,typed.intent)).toEqual(r)}}}
     for(const c of ['buscar herramientas','tomar pico','enciende mi antorcha','abajo','este','apartar hongos','este','excavar muro con pico','este','hablar con jhel','pedir reliquia a jhel','invitar a jhel','oeste','oeste','oeste','arriba']){audit(s);s=run(s,c)}
     audit(s)
-    expect(parse('pregúntale qué pasó',view(p,s),'jhel')).toEqual({kind:'intent',intent:{verb:'talk',target:'jhel'}})
+    expect(parse('pregúntale qué pasó',view(p,s),'jhel')).toEqual({kind:'intent',intent:{verb:'ask',target:'jhel',topic:'ocurrido'}})
     expect(parse('pregúntale qué pasó',view(p,s),'rusal').kind).toBe('error')
   })
   it('blocks known obstacles and never advertises arbitrary instruments',()=>{
