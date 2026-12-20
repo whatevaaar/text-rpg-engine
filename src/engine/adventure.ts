@@ -1,0 +1,202 @@
+import {damage,rollDie,type RiskRules} from './rules'
+import type {Condition,Effect,Entity,GameEvent,Id,Intent,Npc,Package,PlayerView,Result,State,Vitals} from './types'
+type Ops={
+  baseStep:(pack:Package,state:State,intent:Intent,rules:RiskRules)=>Result;
+  view:(pack:Package,state:State)=>PlayerView;
+  apply:(state:State,event:GameEvent)=>void;
+  accessible:(state:State,e:Entity)=>boolean;
+  carried:(state:State,e:Entity)=>boolean;
+  illuminated:(pack:Package,state:State)=>boolean;
+}
+const PLAYER='@player'
+export function adventureStep(pack:Package,original:State,intent:Intent,rules:RiskRules,ops:Ops):Result{
+  const a=pack.adventure!,v=ops.view(pack,original)
+  let state=structuredClone(original)
+  const events:GameEvent[]=[],messages:string[]=[]
+  const emit=(event:GameEvent)=>{ops.apply(state,event);events.push(event)}
+  const stop=(message:string):Result=>({accepted:false,state:original,events:[],messages:[message],timeCost:0})
+  const j=()=>state.journey!
+  if(j().ending!=='playing')return stop('La expedición ha terminado.')
+  const target=intent.target?state.entities[intent.target]:undefined
+  const tool=intent.instrument?state.entities[intent.instrument]:undefined
+  const held=(e:Entity|undefined)=>!!e&&ops.carried(state,e)&&ops.accessible(state,e)
+  const shown=!!target&&!!v.entities[target.id]
+  const living=(e:Entity)=>!!e.npc&&!e.npc.defeated
+  const hostiles=()=>Object.values(state.entities).filter(e=>e.location===state.location&&living(e)&&e.npc?.behavior==='hostile'&&!e.npc.asleep)
+  const initialLocation=state.location
+  let cost=0,baseTime=false,loud=false,moved=false,defending=false,defeated=false
+  const preempted=new Set<Id>()
+  const flag=(id:Id,value:boolean)=>emit({type:'flag',id,value})
+  const fact=(fact:string)=>emit({type:'fact',fact})
+  const prop=(id:Id,field:'open'|'locked'|'on'|'hidden',value:boolean)=>emit({type:'property',id,field,value})
+  const relocate=(id:Id,to:Id)=>emit({type:'relocate',id,from:state.entities[id]!.location,to})
+  const npc=(id:Id,patch:Partial<Npc>)=>emit({type:'npc',id,patch})
+  const vitals=(patch:Partial<Vitals>)=>emit({type:'vitals',vitals:{...j().vitals,...patch}})
+  const roll=(die:number)=>{const r=rollDie(state.rngState,die);emit({type:'roll',die,value:r.value,nextRng:r.nextRng});return r.value}
+  const saving=(attribute:number)=>{const r=rules.risk(state.rngState,attribute);emit({type:'roll',die:20,value:r.roll,nextRng:r.nextRng});return r.success}
+  function defeat(){
+    if(defeated)return;defeated=true
+    if(j().deathMode==='permadeath'){emit({type:'ending',ending:'lost'});messages.push('Has sucumbido. La expedición termina aquí.')}
+    else{
+      emit({type:'setback'})
+      for(const e of Object.values(state.entities))if(e.npc?.following)npc(e.id,{following:false})
+      emit({type:'move',from:state.location,to:pack.start})
+      vitals({hp:j().vitals.maxHp,strength:state.player.strength})
+      messages.push('Retirada forzosa al campamento. Conservas tus hallazgos, pero tus compañeros pueden haberse quedado atrás.')
+    }
+  }
+  function hurt(raw:number,direct=false){
+    const armor=Math.min(3,Object.values(state.entities).filter(e=>e.armor&&held(e)).reduce((sum,e)=>sum+(e.armor??0),0))
+    const d=direct?{...damage(0,j().vitals.strength,raw),hp:j().vitals.hp}:damage(j().vitals.hp,j().vitals.strength,raw,armor)
+    vitals({hp:d.hp,strength:d.strength,scars:j().vitals.scars+(d.scar?1:0)})
+    messages.push(d.blocked?'Tu protección amortigua el golpe.':d.critical?'Sufres una herida grave.':d.scar?'Tu protección se agota y queda una cicatriz.':'Pierdes protección al esquivar el golpe.')
+    if(d.defeated||(d.critical&&!saving(d.strength)))defeat()
+  }
+  function strike(e:Entity,die:number){
+    const n=e.npc!,d=damage(n.hp,n.strength,roll(die),n.armor)
+    const fallen=d.defeated||(d.critical&&!saving(d.strength))
+    npc(e.id,{hp:d.hp,strength:d.strength,defeated:fallen,asleep:false,behavior:'hostile',following:false,alerted:true})
+    if(fallen){
+      messages.push(e.name+' queda fuera de combate.')
+      if(n.gift&&state.entities[n.gift]?.location===e.id){relocate(n.gift,state.location);messages.push('Objeto recuperable: '+state.entities[n.gift]!.name+'.')}
+    }else messages.push(d.blocked?'El golpe no supera su protección.':d.critical?'El adversario está herido.':'El adversario pierde protección.')
+  }
+  const meets=(c:Condition)=>c.kind==='flag'?!!j().flags[c.id]===(c.value??true):c.kind==='carried'?held(state.entities[c.id]):c.kind==='charges'?(state.entities[c.id]?.charges??0)>0:!state.entities[c.id]?.open
+  function effect(e:Effect){
+    switch(e.kind){
+      case 'flag':flag(e.id,e.value);break
+      case 'fact':fact(e.fact);break
+      case 'property':prop(e.id,e.field,e.value);break
+      case 'transfer':relocate(e.id,e.to);break
+      case 'charge':emit({type:'charge',id:e.id,amount:e.amount});break
+      case 'health':vitals({strength:Math.min(state.player.strength,j().vitals.strength+e.strength)});break
+      case 'delay':emit({type:'schedule-effect',event:{due:state.clock+cost+e.delay,sequence:state.nextSequence,effects:e.effects,message:e.message,visibleFrom:e.visibleFrom,hazardAt:e.hazardAt}});break
+    }
+  }
+  function base(i:Intent):Result|null{
+    const r=ops.baseStep(pack,state,i,rules)
+    if(!r.accepted)return stop(r.messages[0]??'Acción no disponible.')
+    state=r.state;events.push(...r.events);messages.push(...r.messages);cost=r.timeCost;baseTime=true;return null
+  }
+  const custom=shown?a.interactions.filter(r=>r.verb===intent.verb&&r.target===target?.id):[]
+  const matched=custom.find(r=>(!r.instrument&&!r.instrumentTag&&!intent.instrument || held(tool)&&(!r.instrument||r.instrument===tool?.id)&&(!r.instrumentTag||tool?.tags?.includes(r.instrumentTag)))&&(r.conditions??[]).every(meets))
+  if(matched){cost=matched.time;loud=!!matched.loud;for(const e of matched.effects)effect(e);messages.push(matched.message)}
+  else if(custom.length)return stop(custom[0]!.blocked??'No puedes realizar esa interacción.')
+  else if(intent.verb==='finish'){
+    if(!v.adventure?.canFinish||hostiles().length)return stop('Debes volver al campamento con la reliquia y estar a salvo.')
+    emit({type:'ending',ending:'won'});messages.push('Expedición completada. Reliquia recuperada.',v.adventure.rescued?'Rescate completado.':'Rescate no completado.',v.adventure.restored?'Equilibrio de las cuevas restaurado.':'Equilibrio de las cuevas no restaurado.')
+  }else if(intent.verb==='move'||intent.verb==='sneak'){
+    const exit=pack.locations[state.location]!.exits.find(x=>x.to===intent.target)
+    if(!exit||!v.exits.some(e=>e.id===exit.to))return stop('No hay una salida conocida en esa dirección.')
+    if(exit.door&&!state.entities[exit.door]?.open)return stop('El acceso está cerrado.')
+    if(hostiles().length&&!saving(state.player.dexterity)){cost=1;loud=true;messages.push('No consigues retirarte sin exponerte.')}
+    else{
+      const r=base({verb:'move',target:exit.to});if(r)return r
+      moved=true;loud=intent.verb!=='sneak'
+      for(const e of Object.values(state.entities))if(e.npc?.following&&!e.npc.defeated&&e.location===initialLocation){
+        if(pack.locations[exit.to]!.gas||Object.values(state.entities).some(other=>other.location===exit.to&&living(other)&&other.npc?.behavior==='hostile')){
+          npc(e.id,{following:false});messages.push(e.name+' se niega a cruzar un acceso peligroso y se queda atrás.')
+        }else {relocate(e.id,exit.to);messages.push(e.name+' te acompaña.')}
+      }
+      for(const e of Object.values(state.entities))if(e.npc?.alerted&&e.location!==state.location)npc(e.id,{alerted:false})
+    }
+  }else if(intent.verb==='defend'){
+    if(!hostiles().length)return stop('No hay un adversario del que protegerte.')
+    cost=1;defending=true;messages.push('Te preparas para recibir la acometida.')
+  }else if(intent.verb==='rest'){
+    if(!pack.locations[state.location]!.safe||hostiles().length)return stop('Necesitas un lugar seguro para descansar.')
+    if(j().vitals.hp===j().vitals.maxHp)return stop('Ya has recuperado tu protección.')
+    vitals({hp:j().vitals.maxHp});cost=2;messages.push('Recuperas tu protección; las heridas permanecen.')
+  }else if(['dig','talk','persuade','invite','request','give','attack','eat'].includes(intent.verb)){
+    if(!shown||!target)return stop('No puedes identificar ese objeto aquí.')
+    const id=target.id,n=target.npc
+    switch(intent.verb){
+      case 'dig':
+        if(!target.diggable||target.open)return stop('No hay un obstáculo que excavar.')
+        if(intent.instrument&&(!held(tool)||!tool?.tags?.includes('dig')))return stop('Esa herramienta no sirve para excavar.')
+        prop(id,'open',true);prop(id,'locked',false);cost=tool?1:4;loud=!tool;messages.push('Retiras el obstáculo'+(tool?' con la herramienta.':' a mano.'));break
+      case 'talk':
+        if(!n||n.defeated||n.behavior==='hostile')return stop('No parece dispuesto a conversar.')
+        if(!n.talk)return stop('No responde con palabras.')
+        cost=n.trustFlag&&!j().flags[n.trustFlag]?1:0
+        if(n.trustFlag)flag(n.trustFlag,true);if(n.fact)fact(n.fact);messages.push(n.talk);break
+      case 'persuade':{
+        if(!n||n.defeated||n.behavior!=='cautious'||!n.trustFlag)return stop('No puedes persuadir a esa persona.')
+        if(j().flags[n.trustFlag])return stop('Ya confía en ti.')
+        const key='persuade:'+id
+        if(state.attempts.includes(key))return stop('Necesitas cambiar de estrategia. Prueba conversar.')
+        const r=rules.risk(state.rngState,state.player.will)
+        emit({type:'risk',roll:r.roll,threshold:state.player.will,nextRng:r.nextRng,key});cost=1
+        if(r.success){flag(n.trustFlag,true);messages.push(target.name+' acepta confiar en ti.')}
+        else messages.push(target.name+' no se deja convencer.')
+        break
+      }
+      case 'invite':
+        if(!n||n.defeated||n.behavior!=='cautious')return stop('No acepta acompañarte.')
+        if(n.following)return stop('Ya te acompaña.')
+        if((n.trustFlag&&!j().flags[n.trustFlag])||hostiles().length||n.hp<1)return stop(n.refuse??'No confía en que sea seguro seguirte.')
+        npc(id,{following:true});cost=1;messages.push(target.name+' acepta acompañarte.');break
+      case 'request':
+        if(!n||n.defeated||!n.gift||state.entities[n.gift]?.location!==id)return stop('No tiene un objeto que ofrecerte.')
+        if(n.behavior==='hostile'||n.trustFlag&&!j().flags[n.trustFlag])return stop('Primero tendrás que ganarte su confianza.')
+        if(v.inventory.length>=a.inventoryLimit)return stop('No tienes espacio en el inventario.')
+        relocate(n.gift,PLAYER);cost=1;messages.push(target.name+' te entrega '+state.entities[n.gift]!.name+'.');break
+      case 'attack':{
+        if(!n||n.defeated)return stop('No hay un adversario válido.')
+        if(intent.instrument&&(!held(tool)||!tool?.weapon))return stop('Necesitas un arma que lleves contigo.')
+        const weapon=tool??Object.values(state.entities).filter(e=>e.weapon&&held(e)).sort((x,y)=>(y.weapon??0)-(x.weapon??0))[0]
+        cost=1;loud=true;messages.push('Atacas a '+target.name+(weapon?' con '+weapon.name+'.':'.'))
+        if(!n.alerted&&!n.asleep&&n.behavior==='hostile'&&!saving(state.player.dexterity)){messages.push(target.name+' se adelanta.');hurt(roll(n.damage));preempted.add(id)}
+        if(!defeated)strike(target,weapon?.weapon??4);break
+      }
+      case 'eat':
+        if(!target.consumable||!held(target))return stop('Necesitas llevar algo comestible.')
+        relocate(id,'@consumed');cost=1;messages.push('Consumes '+target.name+'.');break
+      default:return stop('No hay una interacción compatible.')
+    }
+  }else{
+    if(intent.verb==='take'&&target?.portable&&!held(target)&&v.inventory.length>=a.inventoryLimit)return stop('Tu inventario está lleno.')
+    if(intent.verb==='drop'&&target?.light&&!pack.locations[state.location]!.lit)return stop('Conserva tu fuente de luz mientras estés bajo tierra.')
+    const r=base(intent);if(r)return r
+    loud=intent.verb==='force'
+  }
+  if(cost){
+    if(!baseTime)emit({type:'time',amount:cost})
+    for(const q of [...j().pending].sort((x,y)=>x.due-y.due||x.sequence-y.sequence)){
+      if(q.due>state.clock)continue
+      for(const e of q.effects)effect(e)
+      emit({type:'effect-fired',sequence:q.sequence})
+      if(!q.visibleFrom||q.visibleFrom.includes(state.location))messages.push(q.message)
+      if(q.hazardAt===state.location&&!defeated&&!saving(state.player.dexterity)){
+        messages.push('La corriente te arrastra contra la roca.');hurt(roll(6),true)
+      }
+    }
+    if(!defeated&&pack.locations[state.location]!.gas){
+      const flames=Object.values(state.entities).filter(e=>e.light&&e.on&&ops.accessible(state,e))
+      if(flames.length){for(const e of flames)prop(e.id,'on',false);messages.push('El gas se inflama y apaga la llama.');hurt(roll(6),true)}
+    }
+    for(const e of Object.values(state.entities)){
+      if(defeated)break
+      const n=e.npc
+      if(!n||!living(e)||n.behavior!=='hostile')continue
+      if(e.location!==state.location&&n.asleep&&loud&&!moved&&n.patrol?.includes(state.location)){
+        npc(e.id,{asleep:false});messages.push('Oyes movimiento en una zona cercana.')
+      }
+      if(e.location!==state.location&&n.patrol?.length&&Math.floor(original.clock/4)<Math.floor(state.clock/4)&&!n.asleep){
+        const next=n.patrol[(n.patrol.indexOf(e.location)+1)%n.patrol.length]!
+        if(next!==e.location){relocate(e.id,next);npc(e.id,{alerted:false})}
+      }
+      if(e.location!==state.location)continue
+      if(n.asleep){if(!loud)continue;npc(e.id,{asleep:false,alerted:false})}
+      if(!n.alerted||moved){
+        npc(e.id,{alerted:true});messages.push(ops.illuminated(pack,state)?e.name+' detecta tu presencia.':'Algo se acerca en la oscuridad.');continue
+      }
+      if(preempted.has(e.id))continue
+      messages.push(ops.illuminated(pack,state)?e.name+' te ataca.':'Recibes una acometida en la oscuridad.')
+      hurt(roll(defending?4:n.damage))
+    }
+    if(!defeated&&moved&&ops.illuminated(pack,state)&&pack.locations[state.location]!.description)messages.push(pack.locations[state.location]!.description!)
+    if(!defeated&&moved&&pack.locations[state.location]!.warning)messages.push(pack.locations[state.location]!.warning!)
+  }
+  return {accepted:true,state,events,messages,timeCost:cost}
+}

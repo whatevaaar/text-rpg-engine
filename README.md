@@ -1,42 +1,65 @@
-# Umbral — motor de ficción interactiva
+# Umbral v0.1 — ficción interactiva
 
-Nombre provisional. Motor de RPG de un jugador, en español, sin LLM en ejecución. El objetivo es simular mundos reactivos y sistemas de rol, no presentar una sucesión de elecciones preescritas.
+Un motor de RPG en español, sin LLM en ejecución. Explora un mundo reactivo con comandos o controles contextuales; las reglas y los objetos determinan las consecuencias, no un árbol de opciones.
 
-## Inicio local
+## Jugar
 
-Requiere Node.js 22+ y npm.
+Requiere Node.js 22+ y npm:
 
 ```sh
 npm ci
 npm run dev
 ```
 
+Abre la dirección que indica Vite. Elige **Rise of the Blood Olms**, crea tu personaje y emprende la expedición. También puedes jugar el laboratorio técnico original.
+
+Para compilar y generar un archivo HTML autónomo:
+
 ```sh
-npm run check
+npm run package:html
 ```
 
-La aplicación abre un banco de pruebas abstracto, **no una aventura publicada**. Crea un personaje y explora las habitaciones con texto o UI contextual. Puedes usar `mirar`, `examinar lámpara`, `tomar lámpara`, `encender lámpara`, `ir a sala b`, `abrir puerta con llave`, entre otros. Una referencia ambigua exige aclaración.
+Abre `dist/umbral.html` en tu navegador. No requiere servidor ni conexión. El guardado se realiza en el navegador; mover el archivo a otro origen o borrar los datos del navegador puede perder esa partida.
 
-## Contratos y estructura
+## Acciones
 
-- `src/engine`: estado serializable, proyección de información conocida, resolución de acciones, eventos, reloj discreto y azar sembrado. Las reglas de riesgo de prueba se pueden sustituir.
-- `src/parser`: interpretación sin efectos de comandos españoles a intenciones estructuradas. No ejecuta acciones directamente.
-- `src/content`: fixture técnico de habitaciones y objetos; separado de las reglas y la interfaz.
-- `src/ui`: React, interfaz adaptable, creación guiada/manual, exploración, diario e inventario. Los comandos y los controles convergen en la misma resolución de acciones.
-- `src/persistence`: almacenamiento local con versión del paquete.
-- `tests`: regresiones del parser y del motor; CI ejecuta los tests, chequeo de tipos y compilación.
+Escribe comandos naturales dentro del vocabulario reconocido, o selecciona objetos y salidas en la interfaz. Ejemplos: `mirar`, `examinar mantas`, `buscar en caja de herramientas`, `encender antorcha`, `ir a [lugar]`, `hablar con [persona]`, `usar [herramienta] en [objeto]`, `atacar [adversario]`. Si un nombre es ambiguo se pide aclaración; las acciones inválidas no consumen tiempo. Las tiradas son internas.
 
-## Alcance de esta primera entrega
+### Alcance de v0.1
 
-Exploración, visibilidad, búsqueda, objetos transportables y contenedores, accesos con llave, iluminación, evidencias, interacción física con resultado oculto, eventos diferidos y restauración de estado. Las tiradas no se muestran al jugador.
+- Una adaptación reducida de CAS-2 **Rise of the Blood Olms**, con 11 zonas, objetivo principal y dos secundarios, rutas alternativas, obstáculos interactivos, NPCs, combate y desenlaces.
+- Personaje de creación guiada o manual, inventario limitado, iluminación, diario, mapa de zonas conocidas.
+- Compañero autónomo con confianza y decisiones de acompañamiento, enemigos con reacciones y patrullas, peligros ambientales y efectos diferidos.
+- Combate inspirado en Cairn: daño directo, protección, armadura, heridas de fuerza, salvaciones, cicatrices simplificadas; opciones de retirada o muerte definitiva.
+- Guardado de estado, semilla aleatoria, eventos programados y últimas 300 entradas del relato.
 
-No implementados aún: adaptación completa de Cairn, importación de campañas, combate, NPC autónomos, muerte configurable, herramientas de autoría y guardado avanzado. El historial visible de acciones no persiste todavía. El banco de pruebas no contiene narrativa ni arte generados.
+La campaña no reproduce el mapa del manual ni incluye su arte. Consulta [NOTICE.md](NOTICE.md) para atribución y licencia CC BY-SA 4.0 del contenido adaptado.
 
-El módulo elegido para la primera campaña es **CAS-2: Rise of the Blood Olms**; antes de incorporarlo habrá que verificar atribución, licencia del contenido concreto y de cada recurso visual. No se distribuye material del módulo en este commit.
+## Calidad
 
-## Diseño
+```sh
+npm run check
+npx playwright install chromium
+npm run test:e2e
+```
+
+El smoke test hace dos partidas completas en Chromium (escritorio utilizando comandos y UI; móvil utilizando UI). Se puede usar un navegador externo con `CHROMIUM_PATH`. Para probar el archivo autónomo después de empaquetarlo, configura `E2E_FILE=dist/umbral.html`.
+
+CI ejecuta las regresiones del motor, comprobación de tipos, compilación y smoke de navegador. No hay Sonar configurado.
+
+## Arquitectura
+
+- `src/engine`: estado serializable, proyección visible, reductor de eventos, tiempo, reglas y capa de expedición.
+- `src/parser`: comandos en español a intenciones estructuradas; no muta el mundo.
+- `src/content`: paquetes de datos, el fixture original y la primera campaña. Las interacciones especiales son condiciones y efectos declarativos.
+- `src/ui`: interfaz React adaptable; texto y UI usan el mismo reductor.
+- `src/persistence`: guardado versionado, validación al restaurar.
+- `tests`, `scripts/smoke.mjs`: pruebas automatizadas y browser smoke.
+
+### Límites deliberados
+
+No es una implementación completa de Cairn ni toda la aventura original. La creación, las heridas, la iniciativa y el comportamiento de NPCs están adaptados al juego individual. No hay aún magia completa, multijugador, editor de campañas, otros reglamentos, un modelo de diálogo abierto ni importación automática de manuales. El "mapa" es una lista de zonas visitadas, no una representación cartográfica.
 
 - [Plan de implementación](docs/PLAN.md)
 - [ADR 001: parser español](docs/adr/001-parser.md)
-
-La implementación actual es el primer corte vertical del plan, no una promesa de que cada módulo del plan ya existe.
+- [Notas de v0.1](docs/RELEASE-0.1.md)
