@@ -1,0 +1,4 @@
+# Fase 2 — Lenguaje y capacidades
+La UI y las sugerencias utilizan acciones estructuradas de PlayerView. No ejecutan simulaciones ni anticipan resultados. Las ofertas específicas de campaña requieren indicación de autor; no se proponen instrumentos arbitrarios. Ataques contra NPC no hostiles quedan en un apartado deliberado. Puertas bloqueadas indican el obstáculo visible.
+Gramática con posesivos, plurales conservadores, inventario gratis, apartar y preguntas con antecedente explícito. Los temas específicos se introducen en fase 4. La validación final sigue siendo el motor.
+Verificación: 153 tests; corpus de frases del playtest, equivalencia de cada acción anunciada con parser a lo largo de una ruta, límites de visibilidad y compatibilidad. Dos expediciones reales (UI móvil/híbrido escritorio), 4 viewports de riesgo, compilación autónoma y revisión de captura. No prueba ciega humana.

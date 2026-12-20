@@ -27,7 +27,7 @@ export function adventureStep(pack:Package,original:State,intent:Intent,rules:Ri
   let cost=0,baseTime=false,loud=false,moved=false,defending=false,defeated=false
   const preempted=new Set<Id>()
   const flag=(id:Id,value:boolean)=>emit({type:'flag',id,value})
-  const fact=(fact:string)=>emit({type:'fact',fact})
+  const fact=(fact:string,kind:'conversation'|'discovery'='discovery')=>emit({type:'fact',fact,source:{location:state.location,subject:target?.name,kind}})
   const prop=(id:Id,field:'open'|'locked'|'on'|'hidden',value:boolean)=>emit({type:'property',id,field,value})
   const relocate=(id:Id,to:Id)=>emit({type:'relocate',id,from:state.entities[id]!.location,to})
   const npc=(id:Id,patch:Partial<Npc>)=>emit({type:'npc',id,patch})
@@ -55,7 +55,7 @@ export function adventureStep(pack:Package,original:State,intent:Intent,rules:Ri
   function strike(e:Entity,die:number){
     const n=e.npc!,d=damage(n.hp,n.strength,roll(die),n.armor)
     const fallen=d.defeated||(d.critical&&!saving(d.strength))
-    npc(e.id,{hp:d.hp,strength:d.strength,defeated:fallen,asleep:false,behavior:'hostile',following:false,alerted:true})
+    npc(e.id,{hp:d.hp,strength:d.strength,defeated:fallen,asleep:false,behavior:'hostile',following:false,waiting:false,guarding:false,distracted:false,alerted:true})
     if(fallen){
       messages.push(e.name+' queda fuera de combate.')
       if(n.gift&&state.entities[n.gift]?.location===e.id){relocate(n.gift,state.location);messages.push('Objeto recuperable: '+state.entities[n.gift]!.name+'.')}
@@ -88,17 +88,17 @@ export function adventureStep(pack:Package,original:State,intent:Intent,rules:Ri
   }else if(intent.verb==='move'||intent.verb==='sneak'){
     const exit=pack.locations[state.location]!.exits.find(x=>x.to===intent.target)
     if(!exit||!v.exits.some(e=>e.id===exit.to))return stop('No hay una salida conocida en esa dirección.')
-    if(exit.door&&!state.entities[exit.door]?.open)return stop('El acceso está cerrado.')
-    if(hostiles().length&&!saving(state.player.dexterity)){cost=1;loud=true;messages.push('No consigues retirarte sin exponerte.')}
+    if(exit.door&&!state.entities[exit.door]?.open)return stop(v.actions.find(a=>a.intent.verb==='move'&&a.intent.target===exit.to)?.reason??'El acceso está cerrado.')
+    if(hostiles().some(e=>!e.npc?.distracted)&&!saving(state.player.dexterity)){cost=1;loud=true;messages.push('No consigues retirarte sin exponerte.')}
     else{
       const r=base({verb:'move',target:exit.to});if(r)return r
       moved=true;loud=intent.verb!=='sneak'
       for(const e of Object.values(state.entities))if(e.npc?.following&&!e.npc.defeated&&e.location===initialLocation){
         if(pack.locations[exit.to]!.gas||Object.values(state.entities).some(other=>other.location===exit.to&&living(other)&&other.npc?.behavior==='hostile')){
-          npc(e.id,{following:false});messages.push(e.name+' se niega a cruzar un acceso peligroso y se queda atrás.')
+          npc(e.id,{following:false,waiting:true,guarding:false});messages.push(e.name+' se niega a cruzar un acceso peligroso y se queda atrás.')
         }else {relocate(e.id,exit.to);messages.push(e.name+' te acompaña.')}
       }
-      for(const e of Object.values(state.entities))if(e.npc?.alerted&&e.location!==state.location)npc(e.id,{alerted:false})
+      for(const e of Object.values(state.entities))if(e.location!==state.location&&(e.npc?.alerted||e.npc?.distracted))npc(e.id,{alerted:false,distracted:false})
     }
   }else if(intent.verb==='defend'){
     if(!hostiles().length)return stop('No hay un adversario del que protegerte.')
@@ -107,7 +107,7 @@ export function adventureStep(pack:Package,original:State,intent:Intent,rules:Ri
     if(!pack.locations[state.location]!.safe||hostiles().length)return stop('Necesitas un lugar seguro para descansar.')
     if(j().vitals.hp===j().vitals.maxHp)return stop('Ya has recuperado tu protección.')
     vitals({hp:j().vitals.maxHp});cost=2;messages.push('Recuperas tu protección; las heridas permanecen.')
-  }else if(['dig','talk','persuade','invite','request','give','attack','eat'].includes(intent.verb)){
+  }else if(['dig','talk','ask','stay','guard','distract','persuade','invite','request','give','attack','eat'].includes(intent.verb)){
     if(!shown||!target)return stop('No puedes identificar ese objeto aquí.')
     const id=target.id,n=target.npc
     switch(intent.verb){
@@ -119,7 +119,32 @@ export function adventureStep(pack:Package,original:State,intent:Intent,rules:Ri
         if(!n||n.defeated||n.behavior==='hostile')return stop('No parece dispuesto a conversar.')
         if(!n.talk)return stop('No responde con palabras.')
         cost=n.trustFlag&&!j().flags[n.trustFlag]?1:0
-        if(n.trustFlag)flag(n.trustFlag,true);if(n.fact)fact(n.fact);messages.push(n.talk);break
+        if(n.trustFlag)flag(n.trustFlag,true);if(n.fact)fact(n.fact,'conversation');messages.push(n.talk);break
+      case 'ask':{
+        if(!n||n.defeated||n.behavior==='hostile')return stop('No parece dispuesto a conversar.')
+        const topic=n.topics?.find(t=>t.id===intent.topic)
+        if(!topic)return stop('No tiene respuesta para ese tema.')
+        cost=n.trustFlag&&!j().flags[n.trustFlag]?1:0
+        if(n.trustFlag)flag(n.trustFlag,true)
+        if(topic.fact)fact(topic.fact,'conversation')
+        messages.push(topic.text);break
+      }
+      case 'stay':
+      case 'guard':{
+        if(!n||n.defeated||n.behavior!=='cautious'||!n.following)return stop('Solo puedes sugerírselo a quien te acompaña.')
+        if(hostiles().length||pack.locations[state.location]!.gas||n.hp<1)return stop(target.name+' se niega a quedarse en un lugar peligroso.')
+        npc(id,{following:false,waiting:true,guarding:intent.verb==='guard'});cost=1
+        messages.push(target.name+(intent.verb==='guard'?' acepta vigilar este lugar.':' acepta esperar aquí.'));break
+      }
+      case 'distract':{
+        if(!n||n.defeated||n.behavior!=='hostile'||n.asleep||n.distracted)return stop('No hay un adversario al que distraer de esa manera.')
+        if(!held(tool)||!tool?.portable||tool.light||tool.armor||tool.charges!==undefined)return stop('Necesitas un objeto transportable que puedas lanzar.')
+        relocate(tool.id,state.location);cost=1;loud=true
+        messages.push('Lanzas '+tool.name+' para distraer a '+target.name+'.')
+        if(saving(state.player.dexterity)){npc(id,{distracted:true,alerted:true});preempted.add(id);messages.push('La criatura desvía su atención. Puedes intentar retirarte.')}
+        else messages.push('No consigues desviar su atención.')
+        break
+      }
       case 'persuade':{
         if(!n||n.defeated||n.behavior!=='cautious'||!n.trustFlag)return stop('No puedes persuadir a esa persona.')
         if(j().flags[n.trustFlag])return stop('Ya confía en ti.')
@@ -135,7 +160,7 @@ export function adventureStep(pack:Package,original:State,intent:Intent,rules:Ri
         if(!n||n.defeated||n.behavior!=='cautious')return stop('No acepta acompañarte.')
         if(n.following)return stop('Ya te acompaña.')
         if((n.trustFlag&&!j().flags[n.trustFlag])||hostiles().length||n.hp<1)return stop(n.refuse??'No confía en que sea seguro seguirte.')
-        npc(id,{following:true});cost=1;messages.push(target.name+' acepta acompañarte.');break
+        npc(id,{following:true,waiting:false,guarding:false});cost=1;messages.push(target.name+' acepta acompañarte.');break
       case 'request':
         if(!n||n.defeated||!n.gift||state.entities[n.gift]?.location!==id)return stop('No tiene un objeto que ofrecerte.')
         if(n.behavior==='hostile'||n.trustFlag&&!j().flags[n.trustFlag])return stop('Primero tendrás que ganarte su confianza.')
@@ -192,10 +217,13 @@ export function adventureStep(pack:Package,original:State,intent:Intent,rules:Ri
         npc(e.id,{alerted:true});messages.push(ops.illuminated(pack,state)?e.name+' detecta tu presencia.':'Algo se acerca en la oscuridad.');continue
       }
       if(preempted.has(e.id))continue
+      if(n.distracted){npc(e.id,{distracted:false});messages.push(e.name+' recupera la atención.');continue}
+      const guard=Object.values(state.entities).find(g=>g.location===state.location&&g.npc?.guarding&&!g.npc.defeated&&g.npc.behavior==='cautious')
+      if(guard){npc(guard.id,{guarding:false,waiting:true});messages.push(guard.name+' te advierte de la acometida desde su puesto.');hurt(roll(4));continue}
       messages.push(ops.illuminated(pack,state)?e.name+' te ataca.':'Recibes una acometida en la oscuridad.')
       hurt(roll(defending?4:n.damage))
     }
-    if(!defeated&&moved&&ops.illuminated(pack,state)&&pack.locations[state.location]!.description)messages.push(pack.locations[state.location]!.description!)
+    if(!defeated&&moved){const description=ops.view(pack,state).location.description;if(description)messages.push(description)}
     if(!defeated&&moved&&pack.locations[state.location]!.warning)messages.push(pack.locations[state.location]!.warning!)
   }
   return {accepted:true,state,events,messages,timeCost:cost}

@@ -1,4 +1,4 @@
-# Umbral v0.1 — ficción interactiva
+# Umbral v0.2 RC — ficción interactiva
 
 Un motor de RPG en español, sin LLM en ejecución. Explora un mundo reactivo con comandos o controles contextuales; las reglas y los objetos determinan las consecuencias, no un árbol de opciones.
 
@@ -25,10 +25,10 @@ Abre `dist/umbral.html` en tu navegador. No requiere servidor ni conexión. El g
 
 Escribe comandos naturales dentro del vocabulario reconocido, o selecciona objetos y salidas en la interfaz. Ejemplos: `mirar`, `examinar mantas`, `buscar en caja de herramientas`, `encender antorcha`, `ir a [lugar]`, `hablar con [persona]`, `usar [herramienta] en [objeto]`, `atacar [adversario]`. Si un nombre es ambiguo se pide aclaración; las acciones inválidas no consumen tiempo. Las tiradas son internas.
 
-### Alcance de v0.1
+### Alcance de v0.2
 
 - Una adaptación reducida de CAS-2 **Rise of the Blood Olms**, con 11 zonas, objetivo principal y dos secundarios, rutas alternativas, obstáculos interactivos, NPCs, combate y desenlaces.
-- Personaje de creación guiada o manual, inventario limitado, iluminación, diario, mapa de zonas conocidas.
+- Personaje de creación guiada o manual, inventario limitado, iluminación, diario con procedencia y mapa de conexiones observadas.
 - Compañero autónomo con confianza y decisiones de acompañamiento, enemigos con reacciones y patrullas, peligros ambientales y efectos diferidos.
 - Combate inspirado en Cairn: daño directo, protección, armadura, heridas de fuerza, salvaciones, cicatrices simplificadas; opciones de retirada o muerte definitiva.
 - Guardado de estado, semilla aleatoria, eventos programados y últimas 300 entradas del relato.
@@ -43,9 +43,9 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-El smoke test hace dos partidas completas en Chromium (escritorio utilizando comandos y UI; móvil utilizando UI). Se puede usar un navegador externo con `CHROMIUM_PATH`. Para probar el archivo autónomo después de empaquetarlo, configura `E2E_FILE=dist/umbral.html`.
+El smoke básico hace dos partidas completas en Chromium (escritorio utilizando comandos y UI; móvil utilizando UI). Se puede usar un navegador externo con `CHROMIUM_PATH`. Para probar el archivo autónomo después de empaquetarlo, configura `E2E_FILE=dist/umbral.html`.
 
-CI ejecuta las regresiones del motor, comprobación de tipos, compilación y smoke de navegador. No hay Sonar configurado.
+CI ejecuta las regresiones del motor, comprobación de tipos, compilación, expediciones completas, escenario de peligro y resoluciones de muerte en Chromium. No hay Sonar configurado.
 
 ## Arquitectura
 
@@ -58,8 +58,10 @@ CI ejecuta las regresiones del motor, comprobación de tipos, compilación y smo
 
 ### Límites deliberados
 
-No es una implementación completa de Cairn ni toda la aventura original. La creación, las heridas, la iniciativa y el comportamiento de NPCs están adaptados al juego individual. No hay aún magia completa, multijugador, editor de campañas, otros reglamentos, un modelo de diálogo abierto ni importación automática de manuales. El "mapa" es una lista de zonas visitadas, no una representación cartográfica.
+No es una implementación completa de Cairn ni toda la aventura original. La creación, las heridas, la iniciativa y el comportamiento de NPCs están adaptados al juego individual. No hay aún magia completa, multijugador, editor de campañas, otros reglamentos, un modelo de diálogo abierto ni importación automática de manuales. El mapa representa conexiones conocidas, no una reproducción cartográfica del manual. Los temas de diálogo y las respuestas son autorados; el parser no interpreta lenguaje libre arbitrario.
 
 - [Plan de implementación](docs/PLAN.md)
 - [ADR 001: parser español](docs/adr/001-parser.md)
 - [Notas de v0.1](docs/RELEASE-0.1.md)
+
+- [Notas de v0.2 RC](docs/RELEASE-0.2.md)
