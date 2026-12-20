@@ -19,7 +19,8 @@ jobs:
           E2E_FILE: dist/umbral.html
       - run: node scripts/ux-baseline.mjs
       - run: node scripts/agency-smoke.mjs
+      - run: node scripts/release-smoke.mjs
       - uses: actions/upload-artifact@v4
         with:
-          name: umbral-v0.2-alpha
+          name: umbral-v0.2-rc
           path: dist/umbral.html
