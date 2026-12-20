@@ -8,7 +8,7 @@ import {parse,suggestions} from '../parser/spanish'
 import {clear,loadSession,saveSession,type Entry} from '../persistence/save'
 
 const packs=[bloodOlms,fixture]
-const examples=['mirar','examinar [objeto]','tomar [objeto]','buscar en [objeto]','abrir [objeto]','usar [objeto] en [objetivo]','encender [objeto]','ir a [lugar]','escabullirse a [lugar]','excavar [muro] con [herramienta]','hablar con [persona]','persuadir a [persona]','pedir reliquia a [persona]','invitar a [persona]','dar [objeto] a [persona]','atacar [enemigo] con [arma]','defenderse','descansar','comer [objeto]','esperar','terminar expedición']
+const examples=['inventario','mirar','examinar [objeto]','tomar [objeto]','buscar en [objeto]','abrir [objeto]','usar [objeto] en [objetivo]','encender [objeto]','ir a [lugar]','escabullirse a [lugar]','excavar [muro] con [herramienta]','hablar con [persona]','persuadir a [persona]','pedir reliquia a [persona]','invitar a [persona]','dar [objeto] a [persona]','atacar [enemigo] con [arma]','defenderse','descansar','comer [objeto]','esperar','terminar expedición']
 const defaultProfile=guidedProfile('','balanced','balanced')
 const newSeed=()=>globalThis.crypto?.getRandomValues(new Uint32Array(1))[0]||Date.now()>>>0
 type Section='environment'|'inventory'|'map'|'character'|'journal'
@@ -52,26 +52,14 @@ function Objectives({current}:{current:PlayerView}){
   return <div className="objectives"><p className="eyebrow">EXPEDICIÓN</p><h3>{a.objective}</h3><div className={a.hasRelic?'objective done':'objective'}><span>{a.hasRelic?'✓':'○'}</span> Recuperar la reliquia</div><div className={a.rescued?'objective done':'objective'}><span>{a.rescued?'✓':'○'}</span> Rescatar supervivientes</div><div className={a.restored?'objective done':'objective'}><span>{a.restored?'✓':'○'}</span> Restaurar las cuevas</div></div>
 }
 function ObjectContext({chosen,current,execute,onClose}:{chosen:Candidate;current:PlayerView;execute:Execute;onClose:()=>void}){
-  const e=current.entities[chosen.id]
-  if(!e)return null
-  const inventory=current.inventory,owned=inventory.some(c=>c.id===chosen.id),n=e.npc
-  const others=inventory.filter(c=>c.id!==chosen.id)
-  const action=(verb:Verb,label:string)=>execute({verb,target:chosen.id},label+' '+chosen.name)
-  const instrument=(verb:Verb,label:string,items:Candidate[])=><label className="field">{label}<select value="" onChange={event=>{const tool=items.find(c=>c.id===event.target.value);if(tool)execute({verb,target:chosen.id,instrument:tool.id},verb==='use'?'Usar '+tool.name+' en '+chosen.name:verb==='give'?'Dar '+tool.name+' a '+chosen.name:label+' '+chosen.name+' con '+tool.name)}}><option value="">Seleccionar objeto</option>{items.map(c=><option value={c.id} key={c.id}>{c.name}</option>)}</select></label>
+  const actions=current.actions.filter(a=>a.intent.target===chosen.id)
+  const render=(a:typeof actions[number])=><button key={a.command} disabled={!!a.reason} title={a.reason} onClick={()=>execute(a.intent,a.command)} className={a.intent.verb==='attack'?'danger-action':''}>{a.label}{a.reason&&<small className="action-reason">{a.reason}</small>}</button>
   return <div className="context" data-testid="object-context"><div className="section-title"><h3>{chosen.name}</h3><button className="quiet" aria-label="Cerrar acciones" onClick={onClose}>×</button></div>
-    <div className="context-actions"><button onClick={()=>action('examine','Examinar')}>Examinar</button>
-      {e.portable&&<button onClick={()=>action(owned?'drop':'take',owned?'Soltar':'Tomar')}>{owned?'Soltar':'Tomar'}</button>}
-      {e.searchable&&<button onClick={()=>action('search','Buscar en')}>Buscar</button>}
-      {e.readable&&<button onClick={()=>action('read','Leer')}>Leer</button>}
-      {e.open!==undefined&&!e.diggable&&<button onClick={()=>action(e.open?'close':'open',e.open?'Cerrar':'Abrir')}>{e.open?'Cerrar':'Abrir'}</button>}
-      {e.light&&<button onClick={()=>action(e.on?'extinguish':'light',e.on?'Apagar':'Encender')}>{e.on?'Apagar':'Encender'}</button>}
-      {e.forceable&&e.locked&&<button onClick={()=>action('force','Forzar')}>Forzar</button>}
-      {owned&&e.consumable&&<button onClick={()=>action('eat','Comer')}>Comer</button>}
-      {e.diggable&&!e.open&&<><button onClick={()=>action('dig','Excavar')}>Excavar a mano</button>{others.some(c=>current.entities[c.id]?.tags?.includes('dig'))&&instrument('dig','Excavar con',others.filter(c=>current.entities[c.id]?.tags?.includes('dig')))}</>}
-      {n&&!n.defeated&&<>{n.behavior!=='hostile'&&<button onClick={()=>action('talk','Hablar con')}>Hablar</button>}{n.behavior==='cautious'&&!n.following&&<><button onClick={()=>action('invite','Invitar a')}>Invitar</button>{!n.canRequest&&<button onClick={()=>action('persuade','Persuadir a')}>Persuadir</button>}</>}{n.canRequest&&<button onClick={()=>action('request','Pedir objeto a')}>Pedir objeto</button>}<button className="danger-action" onClick={()=>action('attack','Atacar')}>Atacar</button>{others.some(c=>current.entities[c.id]?.weapon)&&instrument('attack','Atacar con',others.filter(c=>current.entities[c.id]?.weapon))}{n.behavior!=='hostile'&&others.length>0&&instrument('give','Dar objeto',others)}</>}
-      {!n&&others.length>0&&instrument('use','Usar instrumento',others)}
-    </div></div>
+    <div className="context-actions">{actions.filter(a=>!a.risky).map(render)}</div>
+    {actions.some(a=>a.risky)&&<details className="risky-actions"><summary>Acciones arriesgadas</summary><div className="context-actions">{actions.filter(a=>a.risky).map(render)}</div></details>}
+  </div>
 }
+
 export default function App(){
   const [restored]=useState(()=>loadSession(packs))
   const [game,setGame]=useState<State|null>(restored?.state??null)
@@ -141,6 +129,7 @@ export default function App(){
   const chosen=(section==='inventory'?current.inventory:current.visible).find(c=>c.id===selection)
   const hints=suggestions(command,current)
   const object=(c:Candidate)=>{const e=current.entities[c.id];return <button key={c.id} disabled={finished} className={'object '+(chosen?.id===c.id?'selected':'')} onClick={()=>{setSelection(c.id);setReference(c.id)}}><span className={'object-dot '+(e?.npc?'npc-dot':'')}/><span>{c.name}{e?.npc?.following&&<small> · acompaña</small>}{e?.npc?.defeated&&<small> · derrotado</small>}{e?.light&&e.on&&<small> · encendida</small>}{e?.charges!==undefined&&<small> · {e.charges} cargas</small>}</span><span className="subtle">›</span></button>}
+  const exitReason=(id:string)=>current.actions.find(a=>a.intent.verb==='move'&&a.intent.target===id)?.reason
   const quick=(verb:Verb,label:string)=><button disabled={finished} onClick={()=>execute({verb},label)}>{label}</button>
   const lastCommand=entries.map(e=>e.kind).lastIndexOf('command')
   const latest=lastCommand<0?[]:entries.slice(lastCommand)
@@ -166,14 +155,14 @@ export default function App(){
         </div>
         {!finished&&<div className="scene-actions" aria-label="Interacciones cercanas">
           {current.visible.length>0&&<><h3>A tu alrededor</h3><div className="nearby-actions">{current.visible.map(c=><button className="nearby-object" key={c.id} onClick={()=>{setSection('environment');setSelection(c.id);setReference(c.id);setMobileOpen(true)}}>{c.name}<span aria-hidden="true"> ›</span></button>)}</div></>}
-          {current.exits.length>0&&<><div className="section-title"><h3>Salidas</h3>{current.adventure&&<button className="sneak" aria-pressed={stealth} onClick={()=>setStealth(v=>!v)}>{stealth?'Sigilo activo':'Ir con sigilo'}</button>}</div><div className="nearby-actions">{current.exits.map(c=><button className="nearby-exit" key={c.id} onClick={()=>execute({verb:stealth?'sneak':'move',target:c.id},(stealth?'Escabullirse a ':'Ir a ')+c.name)}>{c.name}<span aria-hidden="true"> →</span></button>)}</div></>}
+          {current.exits.length>0&&<><div className="section-title"><h3>Salidas</h3>{current.adventure&&<button className="sneak" aria-pressed={stealth} onClick={()=>setStealth(v=>!v)}>{stealth?'Sigilo activo':'Ir con sigilo'}</button>}</div><div className="nearby-actions">{current.exits.map(c=><button className="nearby-exit" key={c.id} disabled={!!exitReason(c.id)} title={exitReason(c.id)} onClick={()=>execute({verb:stealth?'sneak':'move',target:c.id},(stealth?'Escabullirse a ':'Ir a ')+c.name)}>{c.name}{exitReason(c.id)&&<small className="action-reason">{exitReason(c.id)}</small>}<span aria-hidden="true"> →</span></button>)}</div></>}
         </div>}
         {past.length>0&&<details className="history"><summary>Historial de la expedición</summary><div className="history-entries">{past.map(renderEntry)}</div></details>}
       </div>
       <div className="action-dock">
       {finished?<div className={'end-card '+(ending==='lost'?'lost':'')}><h2>{ending==='won'?'Expedición completada':'Fin de la expedición'}</h2><p>{ending==='won'?'Reliquia recuperada.':'Tu personaje ha sido derrotado.'}</p>{ending==='won'&&<p>Rescate: {current.adventure?.rescued?'sí':'no'} · Equilibrio: {current.adventure?.restored?'restaurado':'pendiente'}</p>}<button className="primary" onClick={reset}>Nueva partida</button></div>:<>
         {clarifications.length>0&&<div className="clarify"><span>¿A cuál te refieres?</span>{clarifications.map(({candidate,command:fixed})=><button key={candidate.id} onClick={()=>{setCommand(fixed);setClarifications([]);input.current?.focus()}}>{candidate.name}</button>)}</div>}
-        <div className="quick-actions">{quick('look','Mirar')}{quick('wait','Esperar')}{current.adventure?.threatened&&quick('defend','Defenderse')}{current.location.safe&&current.adventure&&quick('rest','Descansar')}{current.adventure?.canFinish&&<button className="finish" onClick={()=>execute({verb:'finish'},'Terminar expedición')}>Terminar expedición</button>}</div>
+        <div className="quick-actions">{quick('look','Mirar')}{quick('wait','Esperar')}{current.adventure?.threatened&&quick('defend','Defenderse')}{current.actions.some(a=>a.intent.verb==='rest')&&quick('rest','Descansar')}{current.adventure?.canFinish&&<button className="finish" onClick={()=>execute({verb:'finish'},'Terminar expedición')}>Terminar expedición</button>}</div>
         <div className="command-area">{command.trim()&&hints.length>0&&<div className="suggestions" aria-label="Sugerencias">{hints.map(h=><button key={h} onClick={()=>{setCommand(h);input.current?.focus()}}>{h}</button>)}</div>}
           <form onSubmit={e=>{e.preventDefault();submit()}}><label htmlFor="command" className="sr-only">Escribe una acción</label><span className="prompt-sign">›</span><input id="command" autoComplete="off" ref={input} value={command} onChange={e=>{setCommand(e.target.value);setClarifications([])}} placeholder="¿Qué haces?" onKeyDown={e=>{if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();if(!history.length)return;const next=e.key==='ArrowUp'?Math.min(history.length-1,historyIndex+1):Math.max(-1,historyIndex-1);setHistoryIndex(next);setCommand(next<0?'':history[history.length-1-next]!)}}}/><button className="submit" type="submit" aria-label="Ejecutar comando">↵</button></form>
           <button className="quiet help" onClick={()=>setHelp(!help)} aria-expanded={help}>{help?'Ocultar':'Ver'} comandos</button>
@@ -189,7 +178,7 @@ export default function App(){
       {section==='environment'?<>
         <h3>A tu alrededor</h3>{current.visible.length?current.visible.map(object):<p className="muted">No distingues objetos.</p>}
         <div className="section-title exits-heading"><h3>Salidas</h3>{current.adventure&&<button className="sneak" aria-pressed={stealth} onClick={()=>setStealth(v=>!v)}>{stealth?'Sigilo activo':'Ir con sigilo'}</button>}</div>
-        {current.exits.length?current.exits.map(c=><button disabled={finished} key={c.id} className="object exit" onClick={()=>execute({verb:stealth?'sneak':'move',target:c.id},(stealth?'Escabullirse a ':'Ir a ')+c.name)}>{c.name}<span aria-hidden="true">→</span></button>):<p className="muted">No distingues salidas.</p>}
+        {current.exits.length?current.exits.map(c=><button disabled={finished||!!exitReason(c.id)} title={exitReason(c.id)} key={c.id} className="object exit" onClick={()=>execute({verb:stealth?'sneak':'move',target:c.id},(stealth?'Escabullirse a ':'Ir a ')+c.name)}><span>{c.name}{exitReason(c.id)&&<small className="action-reason">{exitReason(c.id)}</small>}</span><span aria-hidden="true">→</span></button>):<p className="muted">No distingues salidas.</p>}
       </>:section==='inventory'?<>
         <h3>Objetos <small>{current.adventure?current.inventory.length+'/'+current.adventure.inventoryLimit:''}</small></h3>{current.inventory.length?current.inventory.map(object):<p className="muted">Vacío.</p>}
       </>:section==='map'?<><h3>Lugares visitados</h3><KnownMap current={current}/></>:section==='character'?<><CharacterInfo current={current}/><p className="muted">{saveStatus==='ok'?'Guardada en este navegador':'No se pudo guardar'}</p><button className="quiet" onClick={reset}>Nueva partida</button></>:<>

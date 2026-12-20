@@ -1,5 +1,6 @@
 import {fixtureRules,rollDie, type RiskRules} from './rules'
 import {adventureStep} from './adventure'
+import {projectActions} from './affordances'
 import type {Candidate, DeathMode, Entity, GameEvent, Id, Intent, Package, PlayerView, Profile, Result, State} from './types'
 const PLAYER = '@player'
 export function createState(pack:Package, player:Profile,seed=1831565813,deathMode:DeathMode='permadeath'):State {
@@ -33,14 +34,16 @@ export function view(pack:Package,state:State):PlayerView {
   const inventory=objects.filter(e=>carried(state,e)).map(candidate)
   const a=pack.adventure,j=state.journey,companion=a?.companion?state.entities[a.companion]:undefined
   const hasRelic=!!a&&!!state.entities[a.relic]&&carried(state,state.entities[a.relic]!)
-  return {
-    location:{id:room.id,name:room.name,lit,description:lit?room.description:undefined,warning:room.warning,safe:room.safe},clock:state.clock,player:{...state.player},
+  const result:PlayerView={
+    actions:[],location:{id:room.id,name:room.name,lit,description:lit?room.description:undefined,warning:room.warning,safe:room.safe},clock:state.clock,player:{...state.player},
     visible:objects.filter(e=>!carried(state,e)).map(candidate),inventory,
     exits:room.exits.filter(e=>(!e.hiddenUntil||state.journey?.flags[e.hiddenUntil])&&(lit||e.tactile||state.visited.includes(e.to))).map(e=>{const r=pack.locations[e.to]!;return{id:r.id,name:r.name,aliases:[...r.aliases,...(e.direction?[e.direction]:[])],kind:'location'}}),
     knownLocations:state.visited.map(id=>({id,name:pack.locations[id]!.name})),knownFacts:[...state.knownFacts],
     entities:Object.fromEntries(objects.map(e=>[e.id,{name:e.name,portable:e.portable,forceable:e.forceable,container:e.container,open:e.open,locked:e.locked,light:e.light,on:e.on,location:e.location,diggable:e.diggable,weapon:e.weapon,armor:e.armor,charges:e.charges,consumable:e.consumable,tags:e.tags,readable:!!e.text,searchable:!!e.container||!!e.reveal||!!a?.interactions.some(r=>r.verb==='search'&&r.target===e.id),npc:e.npc?{behavior:e.npc.behavior,following:!!e.npc.following,defeated:!!e.npc.defeated,asleep:!!e.npc.asleep,canRequest:!!e.npc.gift&&state.entities[e.npc.gift]?.location===e.id&&(!e.npc.trustFlag||!!j?.flags[e.npc.trustFlag])}:undefined}])),
     ...(a&&j?{adventure:{objective:a.objective,hasRelic,rescued:!!companion&&!companion.npc?.defeated&&companion.location===a.returnTo,restored:!!a.restorationFlag&&!!j.flags[a.restorationFlag],canFinish:state.location===a.returnTo&&hasRelic,inventoryLimit:a.inventoryLimit,threatened:Object.values(state.entities).some(e=>e.location===state.location&&e.npc?.behavior==='hostile'&&!e.npc.asleep&&!e.npc.defeated),vitals:{...j.vitals},ending:j.ending,deathMode:j.deathMode,setbacks:j.setbacks}}:{})
   }
+  result.actions=projectActions(pack,state,result)
+  return result
 }
 export function apply(state:State,event:GameEvent) {
   switch(event.type){
@@ -73,7 +76,8 @@ function baseStep(pack:Package, original:State, intent:Intent, rules:RiskRules=f
   const shown=!!target && !!v.entities[target.id]
   const instrument=intent.instrument ? state.entities[intent.instrument]:undefined
   let cost=0
-  if(intent.verb==='look'){messages.push(v.location.lit?(v.location.description??'Zona: '+v.location.name+'.'):'Oscuridad. Necesitas una fuente de luz.');if(v.location.warning)messages.push(v.location.warning)}
+  if(intent.verb==='inventory'){messages.push(v.inventory.length?'Llevas: '+v.inventory.map(e=>e.name).join(', ')+'.':'No llevas objetos.')}
+  else if(intent.verb==='look'){messages.push(v.location.lit?(v.location.description??'Zona: '+v.location.name+'.'):'Oscuridad. Necesitas una fuente de luz.');if(v.location.warning)messages.push(v.location.warning)}
   else if(intent.verb==='move'){
     const exit=pack.locations[state.location]!.exits.find(e=>e.to===intent.target)
     if(!exit||!v.exits.some(e=>e.id===exit.to))return stop('No hay una salida conocida en esa dirección.')

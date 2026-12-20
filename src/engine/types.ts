@@ -1,5 +1,5 @@
 export type Id = string
-export type Verb = 'look' | 'examine' | 'move' | 'sneak' | 'take' | 'drop' | 'open' | 'close' | 'use' | 'light' | 'extinguish' | 'search' | 'read' | 'wait' | 'force' | 'dig' | 'talk' | 'persuade' | 'invite' | 'request' | 'give' | 'attack' | 'defend' | 'rest' | 'eat' | 'finish'
+export type Verb = 'inventory' | 'look' | 'examine' | 'move' | 'sneak' | 'take' | 'drop' | 'open' | 'close' | 'use' | 'light' | 'extinguish' | 'search' | 'read' | 'wait' | 'force' | 'dig' | 'talk' | 'persuade' | 'invite' | 'request' | 'give' | 'attack' | 'defend' | 'rest' | 'eat' | 'finish'
 export type Intent = { verb: Verb; target?: Id; instrument?: Id }
 export type Location = { id: Id; name: string; aliases: string[]; lit: boolean; description?:string; warning?:string; safe?:boolean; gas?:boolean; exits: { to: Id; door?: Id; direction?: string; tactile?:boolean; hiddenUntil?:Id }[] }
 export type Npc = {
@@ -32,7 +32,7 @@ export type Effect =
   | {kind:'delay';delay:number;effects:Effect[];message:string;visibleFrom?:Id[];hazardAt?:Id}
 export type Interaction = {
   verb:Verb; target:Id; instrument?:Id; instrumentTag?:string; conditions?:Condition[];
-  effects:Effect[]; message:string; time:number; loud?:boolean; blocked?:string;
+  effects:Effect[]; message:string; time:number; loud?:boolean; blocked?:string; offer?:boolean;
 }
 export type Adventure = {
   intro:string; objective:string; system:'cairn'; inventoryLimit:number; relic:Id; returnTo:Id;
@@ -67,7 +67,9 @@ export type State = {
 }
 export type Candidate = {id:Id; name:string; aliases:string[]; kind:'object'|'location'}
 export type PlayerEntity = Pick<Entity,'name'|'portable'|'forceable'|'container'|'open'|'locked'|'light'|'on'|'location'|'diggable'|'weapon'|'armor'|'charges'|'consumable'|'tags'> & {readable:boolean;searchable:boolean;npc?:{behavior:Npc['behavior'];following:boolean;defeated:boolean;asleep:boolean;canRequest:boolean}}
+export type Affordance = {intent:Intent;label:string;command:string;reason?:string;risky?:boolean}
 export type PlayerView = {
+  actions:Affordance[];
   location: {id:Id; name:string; lit:boolean; description?:string; warning?:string; safe?:boolean}; clock:number; player:Profile; visible:Candidate[]; inventory:Candidate[];
   exits:Candidate[]; knownLocations:{id:Id;name:string}[]; knownFacts:string[]; entities: Record<Id,PlayerEntity>;
   adventure?:{objective:string;hasRelic:boolean;rescued:boolean;restored:boolean;canFinish:boolean;inventoryLimit:number;threatened:boolean;vitals:Vitals;ending:Journey['ending'];deathMode:DeathMode;setbacks:number}

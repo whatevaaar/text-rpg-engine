@@ -9,7 +9,7 @@ const flood:Effect[]=[
 const interactions:Interaction[]=[
   {verb:'search',target:'hongo',conditions:[{kind:'flag',id:'atajo',value:false}],effects:[{kind:'flag',id:'atajo',value:true},{kind:'fact',fact:'Los hongos ocultan un paso.'}],message:'Apartas los hongos y descubres un paso estrecho.',time:1,blocked:'El paso ya está descubierto.'},
   {verb:'dig',target:'presa',instrumentTag:'dig',conditions:[{kind:'not-open',id:'presa'}],effects:flood,message:'La presa cede. El agua acumulada empieza a abrirse paso. Sal de la guarida.',time:2,loud:true,blocked:'Necesitas una herramienta de excavación y una presa intacta.'},
-  {verb:'use',target:'presa',instrument:'reliquia',conditions:[{kind:'not-open',id:'presa'},{kind:'charges',id:'reliquia'}],effects:[{kind:'charge',id:'reliquia',amount:-1},...flood],message:'La reliquia separa el barro. La presa comienza a ceder.',time:1,loud:true,blocked:'La presa ya cedió o la reliquia no tiene cargas.'},
+  {verb:'use',target:'presa',instrument:'reliquia',offer:true,conditions:[{kind:'not-open',id:'presa'},{kind:'charges',id:'reliquia'}],effects:[{kind:'charge',id:'reliquia',amount:-1},...flood],message:'La reliquia separa el barro. La presa comienza a ceder.',time:1,loud:true,blocked:'La presa ya cedió o la reliquia no tiene cargas.'},
   {verb:'eat',target:'fruta',conditions:[{kind:'carried',id:'fruta'}],effects:[{kind:'transfer',id:'fruta',to:'@consumed'},{kind:'health',strength:1}],message:'La fruta fresca restaura parte de tu fuerza.',time:1,blocked:'Debes llevar la fruta contigo.'},
   {verb:'give',target:'olms',instrument:'fruta',conditions:[{kind:'carried',id:'fruta'}],effects:[{kind:'transfer',id:'fruta',to:'@consumed'},{kind:'fact',fact:'Los olms se alimentan de la fruta del árbol.'}],message:'Los olms aceptan la fruta.',time:1,blocked:'No tienes una fruta fresca para ofrecerles.'}
 ]
@@ -39,7 +39,7 @@ export const bloodOlms:Package={
     antorcha:{id:'antorcha',name:'Antorcha',aliases:['antorcha','luz'],location:'@player',portable:true,light:true,on:false},
     daga:{id:'daga',name:'Daga',aliases:['daga','cuchillo','arma'],location:'@player',portable:true,weapon:6},
     jubon:{id:'jubon',name:'Jubón protector',aliases:['jubon','armadura','proteccion'],location:'@player',portable:true,armor:1},
-    herramientas:{id:'herramientas',name:'Caja de herramientas',aliases:['caja','caja de herramientas'],location:'campamento',container:true,open:true,reveal:['pico']},
+    herramientas:{id:'herramientas',name:'Caja de herramientas',aliases:['caja','caja de herramientas','herramientas'],location:'campamento',container:true,open:true,reveal:['pico']},
     pico:{id:'pico',name:'Pico',aliases:['pico','piqueta','herramienta'],location:'herramientas',portable:true,hidden:true,tags:['dig'],weapon:6},
     frutas:{id:'frutas',name:'Caja de fruta',aliases:['caja','caja de fruta'],location:'campamento',container:true,open:true,description:'Casi toda la fruta está podrida.',reveal:['fruta']},
     fruta:{id:'fruta',name:'Fruta fresca',aliases:['fruta','fruta fresca'],location:'frutas',portable:true,hidden:true,consumable:true,description:'Un fruto del árbol ermitaño rojo.'},
