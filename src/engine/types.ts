@@ -1,12 +1,13 @@
 export type Id = string
-export type Verb = 'inventory' | 'look' | 'examine' | 'move' | 'sneak' | 'take' | 'drop' | 'open' | 'close' | 'use' | 'light' | 'extinguish' | 'search' | 'read' | 'wait' | 'force' | 'dig' | 'talk' | 'persuade' | 'invite' | 'request' | 'give' | 'attack' | 'defend' | 'rest' | 'eat' | 'finish'
-export type Intent = { verb: Verb; target?: Id; instrument?: Id }
+export type Verb = 'ask' | 'stay' | 'guard' | 'distract' | 'inventory' | 'look' | 'examine' | 'move' | 'sneak' | 'take' | 'drop' | 'open' | 'close' | 'use' | 'light' | 'extinguish' | 'search' | 'read' | 'wait' | 'force' | 'dig' | 'talk' | 'persuade' | 'invite' | 'request' | 'give' | 'attack' | 'defend' | 'rest' | 'eat' | 'finish'
+export type Intent = { verb: Verb; target?: Id; instrument?: Id; topic?:Id }
 export type SceneVariant={text:string;when:{flag:Id}|{open:Id}|{absent:Id}|{following:Id}}
 export type Location = { id: Id; name: string; aliases: string[]; lit: boolean; description?:string; variants?:SceneVariant[]; warning?:string; safe?:boolean; gas?:boolean; exits: { to: Id; door?: Id; direction?: string; tactile?:boolean; hiddenUntil?:Id }[] }
+export type DialogueTopic={id:Id;label:string;aliases:string[];text:string;fact?:string}
 export type Npc = {
   hp:number; strength:number; dexterity:number; will:number; damage:number; armor?:number;
   behavior:'hostile'|'cautious'|'passive'; asleep?:boolean; alerted?:boolean; following?:boolean; defeated?:boolean;
-  patrol?:Id[]; talk?:string; fact?:string; trustFlag?:Id; gift?:Id; refuse?:string;
+  waiting?:boolean; guarding?:boolean; distracted?:boolean; topics?:DialogueTopic[]; patrol?:Id[]; talk?:string; fact?:string; trustFlag?:Id; gift?:Id; refuse?:string;
 }
 export type Entity = {
   id: Id; name: string; aliases: string[]; location: Id;
@@ -70,7 +71,7 @@ export type State = {
   journey?:Journey; paths?:KnownPath[]; factSources?:Record<string,FactSource>
 }
 export type Candidate = {id:Id; name:string; aliases:string[]; kind:'object'|'location'}
-export type PlayerEntity = Pick<Entity,'name'|'portable'|'forceable'|'container'|'open'|'locked'|'light'|'on'|'location'|'diggable'|'weapon'|'armor'|'charges'|'consumable'|'tags'> & {readable:boolean;searchable:boolean;npc?:{behavior:Npc['behavior'];following:boolean;defeated:boolean;asleep:boolean;canRequest:boolean}}
+export type PlayerEntity = Pick<Entity,'name'|'portable'|'forceable'|'container'|'open'|'locked'|'light'|'on'|'location'|'diggable'|'weapon'|'armor'|'charges'|'consumable'|'tags'> & {readable:boolean;searchable:boolean;npc?:{behavior:Npc['behavior'];following:boolean;defeated:boolean;asleep:boolean;canRequest:boolean;trusted:boolean;waiting:boolean;guarding:boolean;distracted:boolean;condition:string;knownGift?:string;topics:{id:Id;label:string;aliases:string[]}[]}}
 export type Affordance = {intent:Intent;label:string;command:string;reason?:string;risky?:boolean}
 export type PlayerView = {
   actions:Affordance[]; map:{nodes:{id:Id;name:string;visited:boolean}[];paths:KnownPath[]}; evidence:{text:string;source?:{location:string;subject?:string;kind:FactSource['kind']}}[];

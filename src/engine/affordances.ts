@@ -51,12 +51,20 @@ export function projectActions(pack:Package,state:State,v:PlayerView):Affordance
         if(state.entities[c.id]?.npc?.talk)simple('talk','Hablar')
         if(n.behavior==='cautious'&&!n.following){
           simple('invite','Invitar')
-          if(!n.canRequest)simple('persuade','Persuadir')
+          if(!n.trusted)simple('persuade','Persuadir')
         }
-        if(n.canRequest)simple('request','Pedir objeto')
+        if(n.canRequest){
+          if(n.knownGift)add('request','Pedir '+n.knownGift,'pedir reliquia a '+c.name,{target:c.id})
+          else simple('request','Pedir objeto')
+        }
+        for(const topic of n.topics)add('ask','Preguntar por '+topic.label,'preguntar a '+c.name+' por '+topic.label,{target:c.id,topic:topic.id})
+        if(n.following){add('stay','Sugerir que espere','pedir espera a '+c.name,{target:c.id});add('guard','Sugerir que vigile','pedir vigilancia a '+c.name,{target:c.id})}
       }
-      simple('attack','Atacar',undefined,n.behavior!=='hostile')
-      for(const tool of v.inventory.filter(x=>v.entities[x.id]?.weapon))withTool('attack','Atacar con '+tool.name,tool.id,'atacar '+c.name+' con '+tool.name,n.behavior!=='hostile')
+      if(n.behavior==='hostile'&&!n.asleep&&!n.distracted)for(const tool of v.inventory.filter(x=>{const item=v.entities[x.id]!;return item.portable&&!item.light&&!item.armor&&item.charges===undefined}))
+        withTool('distract','Distraer con '+tool.name,tool.id,'distraer '+c.name+' con '+tool.name)
+      const weapons=v.inventory.filter(x=>v.entities[x.id]?.weapon)
+      if(!weapons.length)simple('attack','Atacar',undefined,n.behavior!=='hostile')
+      for(const tool of weapons)withTool('attack','Atacar con '+tool.name,tool.id,'atacar '+c.name+' con '+tool.name,n.behavior!=='hostile')
     }
     for(const rule of custom.filter(x=>x.offer&&x.verb==='use')){
       if(e.open)continue

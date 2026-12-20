@@ -53,6 +53,13 @@ export function loadSession(packs:readonly Package[],storage:Pick<Storage,'getIt
     const payload=JSON.parse(raw),x=(payload?.state??payload) as State
     const pack=packs.find(p=>p.id===x?.campaignId)
     if(!pack||!valid(pack,x))return null
+    // Authored language is package data, not mutable game progress. Refresh it
+    // for old saves when new aliases or dialogue topics are added.
+    for(const [id,entity] of Object.entries(x.entities)){
+      const template=pack.entities[id]!
+      entity.aliases=[...template.aliases]
+      if(entity.npc&&template.npc){entity.npc.topics=template.npc.topics?structuredClone(template.npc.topics):undefined}
+    }
     const entries=Array.isArray(payload.entries)?payload.entries.filter((e:Entry)=>object(e)&&['system','command','error'].includes(e.kind)&&typeof e.text==='string').slice(-300):[]
     return {state:x,entries}
   }catch{return null}

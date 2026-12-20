@@ -18,6 +18,7 @@ jobs:
         env:
           E2E_FILE: dist/umbral.html
       - run: node scripts/ux-baseline.mjs
+      - run: node scripts/agency-smoke.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: umbral-v0.2-alpha
