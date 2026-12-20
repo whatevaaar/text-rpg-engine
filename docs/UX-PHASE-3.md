@@ -1,0 +1,3 @@
+# Fase 3 — Exploración
+Memoria de conexiones observadas como evento reproducible, sin el grafo secreto del paquete. Solo aparecen lugares visitados o salidas percibidas; caminos bloqueados explican el obstáculo cuando es visible. Las pistas conservan lugar, sujeto y origen; las partidas antiguas conservan hechos sin atribución inventada. Variantes de escena describen los estados ya definidos en el módulo.
+157 tests, replay, guardado antiguo, ruta oculta, descripción dinámica, dos expediciones y cuatro viewports. Revisión del diagrama en móvil: trazos de enlaces largos en los márgenes para evitar atravesar habitaciones ajenas.

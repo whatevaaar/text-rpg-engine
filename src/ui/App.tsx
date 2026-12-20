@@ -1,3 +1,4 @@
+import {KnownMap} from './KnownMap'
 import {useEffect,useRef,useState} from 'react'
 import type {Candidate,DeathMode,Intent,Package,PlayerView,Profile,State,Verb} from '../engine/types'
 import {attributes,guidedProfile,validProfile,type Focus} from '../engine/character'
@@ -37,9 +38,6 @@ function CharacterSetup({pack,onStart,onBack}:{pack:Package;onStart:(profile:Pro
     <button className="primary" disabled={!validProfile(p)} onClick={()=>onStart({...p,name:p.name.trim()},death)}>Empezar aventura <span>→</span></button>
   </section>
 }
-function KnownMap({current}:{current:PlayerView}){
-  return <div className="map">{current.knownLocations.map(r=><div className={'room '+(r.id===current.location.id?'here':'')} key={r.id}><span className="node"/>{r.name}</div>)}</div>
-}
 function CharacterInfo({current}:{current:PlayerView}){
   const a=current.adventure
   return <><h2 className="player-name">{current.player.name}</h2>{a&&<div className="vitals"><div className="vital-label"><span>Protección</span><strong>{a.vitals.hp}/{a.vitals.maxHp}</strong></div><div className="healthbar" role="progressbar" aria-label="Protección" aria-valuenow={a.vitals.hp} aria-valuemin={0} aria-valuemax={a.vitals.maxHp}><span style={{width:100*a.vitals.hp/a.vitals.maxHp+'%'}}/></div></div>}
@@ -49,7 +47,7 @@ function CharacterInfo({current}:{current:PlayerView}){
 function Objectives({current}:{current:PlayerView}){
   const a=current.adventure
   if(!a)return null
-  return <div className="objectives"><p className="eyebrow">EXPEDICIÓN</p><h3>{a.objective}</h3><div className={a.hasRelic?'objective done':'objective'}><span>{a.hasRelic?'✓':'○'}</span> Recuperar la reliquia</div><div className={a.rescued?'objective done':'objective'}><span>{a.rescued?'✓':'○'}</span> Rescatar supervivientes</div><div className={a.restored?'objective done':'objective'}><span>{a.restored?'✓':'○'}</span> Restaurar las cuevas</div></div>
+  return <div className="objectives"><p className="eyebrow">EXPEDICIÓN</p><h3>{a.objective}</h3><div className={a.hasRelic?'objective done':'objective'}><span>{a.hasRelic?'✓':'○'}</span> Recuperar la reliquia</div><div className={a.rescued?'objective done':'objective'}><span>{a.rescued?'✓':'○'}</span> Rescatar supervivientes{!a.rescued&&current.visible.some(c=>current.entities[c.id]?.npc?.following)&&<small> · acompaña, aún no a salvo</small>}</div><div className={a.restored?'objective done':'objective'}><span>{a.restored?'✓':'○'}</span> Restaurar las cuevas</div></div>
 }
 function ObjectContext({chosen,current,execute,onClose}:{chosen:Candidate;current:PlayerView;execute:Execute;onClose:()=>void}){
   const actions=current.actions.filter(a=>a.intent.target===chosen.id)
@@ -181,8 +179,8 @@ export default function App(){
         {current.exits.length?current.exits.map(c=><button disabled={finished||!!exitReason(c.id)} title={exitReason(c.id)} key={c.id} className="object exit" onClick={()=>execute({verb:stealth?'sneak':'move',target:c.id},(stealth?'Escabullirse a ':'Ir a ')+c.name)}><span>{c.name}{exitReason(c.id)&&<small className="action-reason">{exitReason(c.id)}</small>}</span><span aria-hidden="true">→</span></button>):<p className="muted">No distingues salidas.</p>}
       </>:section==='inventory'?<>
         <h3>Objetos <small>{current.adventure?current.inventory.length+'/'+current.adventure.inventoryLimit:''}</small></h3>{current.inventory.length?current.inventory.map(object):<p className="muted">Vacío.</p>}
-      </>:section==='map'?<><h3>Lugares visitados</h3><KnownMap current={current}/></>:section==='character'?<><CharacterInfo current={current}/><p className="muted">{saveStatus==='ok'?'Guardada en este navegador':'No se pudo guardar'}</p><button className="quiet" onClick={reset}>Nueva partida</button></>:<>
-        <Objectives current={current}/><h3>Evidencias</h3>{current.knownFacts.length?current.knownFacts.map(f=><p key={f} className="evidence">{f}</p>):<p className="muted">Todavía no hay evidencias registradas.</p>}<p className="credits muted">{attribution}</p>
+      </>:section==='map'?<><h3>Conexiones conocidas</h3><KnownMap current={current}/></>:section==='character'?<><CharacterInfo current={current}/><p className="muted">{saveStatus==='ok'?'Guardada en este navegador':'No se pudo guardar'}</p><button className="quiet" onClick={reset}>Nueva partida</button></>:<>
+        <Objectives current={current}/><h3>Evidencias</h3>{current.evidence.length?current.evidence.map(f=><div key={f.text} className="evidence"><small>{f.source?[f.source.kind==='conversation'?'Conversación':f.source.kind==='discovery'?'Hallazgo':'Observación',f.source.subject,f.source.location].filter(Boolean).join(' · '):'Origen no registrado'}</small><p>{f.text}</p></div>):<p className="muted">Todavía no hay evidencias registradas.</p>}<p className="credits muted">{attribution}</p>
       </>}
       </div>
     </aside>

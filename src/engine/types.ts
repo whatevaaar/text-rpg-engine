@@ -1,7 +1,8 @@
 export type Id = string
 export type Verb = 'inventory' | 'look' | 'examine' | 'move' | 'sneak' | 'take' | 'drop' | 'open' | 'close' | 'use' | 'light' | 'extinguish' | 'search' | 'read' | 'wait' | 'force' | 'dig' | 'talk' | 'persuade' | 'invite' | 'request' | 'give' | 'attack' | 'defend' | 'rest' | 'eat' | 'finish'
 export type Intent = { verb: Verb; target?: Id; instrument?: Id }
-export type Location = { id: Id; name: string; aliases: string[]; lit: boolean; description?:string; warning?:string; safe?:boolean; gas?:boolean; exits: { to: Id; door?: Id; direction?: string; tactile?:boolean; hiddenUntil?:Id }[] }
+export type SceneVariant={text:string;when:{flag:Id}|{open:Id}|{absent:Id}|{following:Id}}
+export type Location = { id: Id; name: string; aliases: string[]; lit: boolean; description?:string; variants?:SceneVariant[]; warning?:string; safe?:boolean; gas?:boolean; exits: { to: Id; door?: Id; direction?: string; tactile?:boolean; hiddenUntil?:Id }[] }
 export type Npc = {
   hp:number; strength:number; dexterity:number; will:number; damage:number; armor?:number;
   behavior:'hostile'|'cautious'|'passive'; asleep?:boolean; alerted?:boolean; following?:boolean; defeated?:boolean;
@@ -42,11 +43,14 @@ export type Package = { id: Id; version: number; name: string; start: Id; locati
 export type Scheduled = { due: number; sequence: number; target: Id; field: 'open' | 'on'; value: boolean }
 export type TimedEffect = {due:number;sequence:number;effects:Effect[];message:string;visibleFrom?:Id[];hazardAt?:Id}
 export type Journey = {vitals:Vitals; flags:Record<Id,boolean>; pending:TimedEffect[]; ending:'playing'|'won'|'lost'; deathMode:DeathMode; setbacks:number}
+export type FactSource={location:Id;subject?:string;kind:'observation'|'conversation'|'discovery'}
+export type KnownPath={from:Id;to:Id;direction?:string}
 export type GameEvent =
   | {type:'move'; from:Id; to:Id}
   | {type:'relocate'; id:Id; from:Id; to:Id}
   | {type:'property'; id:Id; field:'open'|'on'|'locked'|'hidden'; value:boolean}
-  | {type:'fact'; fact:string}
+  | {type:'fact'; fact:string; source?:FactSource}
+  | {type:'observe'; paths:KnownPath[]}
   | {type:'time'; amount:number}
   | {type:'risk'; roll:number; threshold:number; nextRng:number; key:string}
   | {type:'schedule'; event:Scheduled}
@@ -63,13 +67,13 @@ export type GameEvent =
 export type State = {
   campaignId: Id; campaignVersion: number; schemaVersion: 1; player: Profile; location: Id; visited: Id[];
   entities: Record<Id, Entity>; clock: number; knownFacts: string[]; queue: Scheduled[]; nextSequence: number; rngState:number; attempts:string[];
-  journey?:Journey
+  journey?:Journey; paths?:KnownPath[]; factSources?:Record<string,FactSource>
 }
 export type Candidate = {id:Id; name:string; aliases:string[]; kind:'object'|'location'}
 export type PlayerEntity = Pick<Entity,'name'|'portable'|'forceable'|'container'|'open'|'locked'|'light'|'on'|'location'|'diggable'|'weapon'|'armor'|'charges'|'consumable'|'tags'> & {readable:boolean;searchable:boolean;npc?:{behavior:Npc['behavior'];following:boolean;defeated:boolean;asleep:boolean;canRequest:boolean}}
 export type Affordance = {intent:Intent;label:string;command:string;reason?:string;risky?:boolean}
 export type PlayerView = {
-  actions:Affordance[];
+  actions:Affordance[]; map:{nodes:{id:Id;name:string;visited:boolean}[];paths:KnownPath[]}; evidence:{text:string;source?:{location:string;subject?:string;kind:FactSource['kind']}}[];
   location: {id:Id; name:string; lit:boolean; description?:string; warning?:string; safe?:boolean}; clock:number; player:Profile; visible:Candidate[]; inventory:Candidate[];
   exits:Candidate[]; knownLocations:{id:Id;name:string}[]; knownFacts:string[]; entities: Record<Id,PlayerEntity>;
   adventure?:{objective:string;hasRelic:boolean;rescued:boolean;restored:boolean;canFinish:boolean;inventoryLimit:number;threatened:boolean;vitals:Vitals;ending:Journey['ending'];deathMode:DeathMode;setbacks:number}

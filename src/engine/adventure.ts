@@ -27,7 +27,7 @@ export function adventureStep(pack:Package,original:State,intent:Intent,rules:Ri
   let cost=0,baseTime=false,loud=false,moved=false,defending=false,defeated=false
   const preempted=new Set<Id>()
   const flag=(id:Id,value:boolean)=>emit({type:'flag',id,value})
-  const fact=(fact:string)=>emit({type:'fact',fact})
+  const fact=(fact:string,kind:'conversation'|'discovery'='discovery')=>emit({type:'fact',fact,source:{location:state.location,subject:target?.name,kind}})
   const prop=(id:Id,field:'open'|'locked'|'on'|'hidden',value:boolean)=>emit({type:'property',id,field,value})
   const relocate=(id:Id,to:Id)=>emit({type:'relocate',id,from:state.entities[id]!.location,to})
   const npc=(id:Id,patch:Partial<Npc>)=>emit({type:'npc',id,patch})
@@ -88,7 +88,7 @@ export function adventureStep(pack:Package,original:State,intent:Intent,rules:Ri
   }else if(intent.verb==='move'||intent.verb==='sneak'){
     const exit=pack.locations[state.location]!.exits.find(x=>x.to===intent.target)
     if(!exit||!v.exits.some(e=>e.id===exit.to))return stop('No hay una salida conocida en esa dirección.')
-    if(exit.door&&!state.entities[exit.door]?.open)return stop('El acceso está cerrado.')
+    if(exit.door&&!state.entities[exit.door]?.open)return stop(v.actions.find(a=>a.intent.verb==='move'&&a.intent.target===exit.to)?.reason??'El acceso está cerrado.')
     if(hostiles().length&&!saving(state.player.dexterity)){cost=1;loud=true;messages.push('No consigues retirarte sin exponerte.')}
     else{
       const r=base({verb:'move',target:exit.to});if(r)return r
@@ -119,7 +119,7 @@ export function adventureStep(pack:Package,original:State,intent:Intent,rules:Ri
         if(!n||n.defeated||n.behavior==='hostile')return stop('No parece dispuesto a conversar.')
         if(!n.talk)return stop('No responde con palabras.')
         cost=n.trustFlag&&!j().flags[n.trustFlag]?1:0
-        if(n.trustFlag)flag(n.trustFlag,true);if(n.fact)fact(n.fact);messages.push(n.talk);break
+        if(n.trustFlag)flag(n.trustFlag,true);if(n.fact)fact(n.fact,'conversation');messages.push(n.talk);break
       case 'persuade':{
         if(!n||n.defeated||n.behavior!=='cautious'||!n.trustFlag)return stop('No puedes persuadir a esa persona.')
         if(j().flags[n.trustFlag])return stop('Ya confía en ti.')
@@ -195,7 +195,7 @@ export function adventureStep(pack:Package,original:State,intent:Intent,rules:Ri
       messages.push(ops.illuminated(pack,state)?e.name+' te ataca.':'Recibes una acometida en la oscuridad.')
       hurt(roll(defending?4:n.damage))
     }
-    if(!defeated&&moved&&ops.illuminated(pack,state)&&pack.locations[state.location]!.description)messages.push(pack.locations[state.location]!.description!)
+    if(!defeated&&moved){const description=ops.view(pack,state).location.description;if(description)messages.push(description)}
     if(!defeated&&moved&&pack.locations[state.location]!.warning)messages.push(pack.locations[state.location]!.warning!)
   }
   return {accepted:true,state,events,messages,timeCost:cost}
