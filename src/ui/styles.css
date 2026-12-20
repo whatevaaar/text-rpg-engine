@@ -114,3 +114,16 @@ a{color:var(--accent);text-underline-offset:3px}.campaign-choice{display:grid;ga
 .action-reason{display:block!important;font-size:.71rem;color:var(--muted);line-height:1.4;margin-top:4px}
 .risky-actions{margin-top:12px;font-size:.79rem;color:var(--muted)}
 .risky-actions summary{padding:8px 0;cursor:pointer}
+.known-map svg{width:100%;height:auto;display:block}
+.map-link{stroke:#9e8555;stroke-width:1.5}
+.map-node rect{fill:#28241b;stroke:#7c6949;stroke-width:1.4}
+.map-node.map-unvisited rect{stroke-dasharray:4 3;fill:#201e17}
+.map-node.map-here rect{fill:#393021;stroke:#dcba72;stroke-width:2}
+.map-node-name{height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;font:12px/1.2 system-ui;color:#eadbc0}
+.map-node-name small{color:var(--accent);font-size:9px;margin-top:2px}
+.map-legend{font-size:.72rem;margin:0 0 10px}
+.map-accessible{font-size:.8rem;color:var(--muted)}
+.map-accessible summary{cursor:pointer}
+.map-accessible ul{padding-left:18px}
+.evidence small{display:block;font-size:.7rem;color:var(--accent);margin-bottom:.3rem}
+.objective small{font-size:.7rem;color:var(--muted)}
