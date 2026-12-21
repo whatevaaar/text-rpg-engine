@@ -18,7 +18,7 @@ type Section='environment'|'inventory'|'map'|'character'|'journal'
 const sections:ReadonlyArray<{id:Section;label:string}>=[{id:'environment',label:'Entorno'},{id:'inventory',label:'Mochila'},{id:'map',label:'Mapa'},{id:'journal',label:'Diario'},{id:'character',label:'Ficha'}]
 type Execute=(intent:Intent,label:string)=>void
 
-function Header(){return <header className="topbar"><div className="wordmark"><span className="mark">U</span><div><strong>UMBRAL</strong><small>FICCIÓN INTERACTIVA</small></div></div><span className="build">V 0.3 RC</span></header>}
+function Header(){return <header className="topbar"><div className="wordmark"><span className="mark">U</span><div><strong>UMBRAL</strong><small>FICCIÓN INTERACTIVA</small></div></div><span className="build">V 0.4 RC</span></header>}
 function CharacterSetup({pack,onStart,onBack}:{pack:Package;onStart:(profile:Profile,death:DeathMode)=>void;onBack:()=>void}){
   const [purpose,setPurpose]=useState(pack.adventure?.purposes?.[0]?.id??'')
   const [mode,setMode]=useState<'guided'|'manual'>('guided')
@@ -153,7 +153,7 @@ export default function App(){
       {pack.adventure&&<p className="muted">Adaptación reducida de <a href={pack.adventure.source.url} target="_blank" rel="noreferrer">{pack.adventure.source.title}</a>, por {pack.adventure.source.author} · {pack.adventure.source.license}</p>}
       <button className="primary" onClick={()=>setCreation(true)}>Crear personaje <span>→</span></button>
     </section>}
-  </main><footer>UMBRAL · 0.3 RC · Sin generación narrativa en ejecución</footer></div>
+  </main><footer>UMBRAL · 0.4 RC · Sin generación narrativa en ejecución</footer></div>
   const chosen=(section==='inventory'?current.inventory:current.visible).find(c=>c.id===selection)
   const hints=suggestions(command,current)
   const object=(c:Candidate)=>{const e=current.entities[c.id];return <button key={c.id} disabled={finished} className={'object '+(chosen?.id===c.id?'selected':'')} onClick={()=>{setSelection(c.id);setReference(c.id)}}><span className={'object-dot '+(e?.npc?'npc-dot':'')}/><span>{c.name}{e?.npc?.following&&<small> · acompaña</small>}{e?.npc?.waiting&&<small> · {e.npc.guarding?'vigila':'espera aquí'}</small>}{e?.npc?.behavior==='hostile'&&<small> · {e.npc.condition.toLowerCase()}</small>}{e?.npc?.defeated&&e.npc.behavior!=='hostile'&&<small> · derrotado</small>}{e?.light&&e.on&&<small> · encendida</small>}{e?.charges!==undefined&&<small> · {e.charges} cargas</small>}</span><span className="subtle">›</span></button>}
@@ -185,7 +185,7 @@ export default function App(){
           {latest.length>1&&<div className="action-result" data-testid="action-result">{latest.map((e,i)=>renderEntry(e,i))}</div>}
         </div>
         {finished&&current.adventure?<ExpeditionEnding current={current} pack={pack}/>:<div className="present-scene">
-          {lastCommand<0&&<><p className="mission-intro">{pack.adventure?.intro??'Banco de pruebas de interacción.'}</p>{pack.adventure?.purposes?.find(p=>p.id===current.player.purpose)&&<p className="mission-purpose">{current.player.name}. {pack.adventure.purposes.find(p=>p.id===current.player.purpose)?.motivation}</p>}<p className="onboarding">Toca un objeto de tu entorno o escribe una acción. Mirar y consultar la mochila no consumen tiempo.</p></>}
+          {lastCommand<0&&<><p className="mission-intro">{pack.adventure?.intro??'Banco de pruebas de interacción.'}</p>{pack.adventure?.purposes?.find(p=>p.id===current.player.purpose)&&<p className="mission-purpose">{current.player.name}. {pack.adventure.purposes.find(p=>p.id===current.player.purpose)?.motivation}</p>}<p className="onboarding">Toca objetos o escribe. Consultar no consume tiempo.</p></>}
           <p className="scene-description">{describe(description)}</p>
           {companion&&<p className="companion-status">{companion.name} te acompaña.{current.entities[companion.id]?.npc?.attitude==='Asustada'?' Parece asustada.':''}</p>}
           {current.location.warning&&<div className="warning">{current.location.warning}</div>}

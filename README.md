@@ -1,4 +1,4 @@
-# Umbral v0.3 RC — ficción interactiva
+# Umbral v0.4 RC — ficción interactiva
 
 Un motor de RPG en español, sin LLM en ejecución. Explora un mundo reactivo con comandos o controles contextuales; las reglas y los objetos determinan las consecuencias, no un árbol de opciones.
 
@@ -68,3 +68,6 @@ No es una implementación completa de Cairn ni toda la aventura original. La cre
 
 ## Inmersión 0.3
 Diseño y alcance: [plan de seis fases](docs/PLAN-0.3.md). La narrativa se proyecta a partir de estados reales y las preguntas emergen de evidencias. El motor no genera trama ni arte.
+
+## Umbral 0.4 RC
+Lectura central, castellano natural, compañeros con memoria, reglas materiales reutilizables, deducciones opcionales y propósitos que se reflejan en el desenlace. [Notas de versión y criterios de validación](docs/RELEASE-0.4.md).
