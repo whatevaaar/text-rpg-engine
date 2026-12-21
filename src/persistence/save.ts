@@ -23,6 +23,7 @@ function valid(pack:Package,x:State):boolean{
      !integer(x.clock)||!strings(x.visited)||!x.visited.includes(x.location)||!strings(x.knownFacts)||!Array.isArray(x.queue)||
      !object(x.entities)||!object(x.player)||typeof x.player.name!=='string'||!x.player.name.trim()||!integer(x.nextSequence)||!integer(x.rngState,1,0xffffffff)||
      !strings(x.attempts)||[x.player.strength,x.player.dexterity,x.player.will].some(v=>!integer(v,3,18)))return false
+  if(x.player.purpose!==undefined&&!pack.adventure?.purposes?.some(p=>p.id===x.player.purpose))return false
   const ids=Object.keys(pack.entities)
   if(Object.keys(x.entities).length!==ids.length||ids.some(id=>{
     const e=x.entities[id],source=pack.entities[id]
@@ -57,8 +58,8 @@ export function loadSession(packs:readonly Package[],storage:Pick<Storage,'getIt
     // for old saves when new aliases or dialogue topics are added.
     for(const [id,entity] of Object.entries(x.entities)){
       const template=pack.entities[id]!
-      entity.aliases=[...template.aliases]
-      if(entity.npc&&template.npc){entity.npc.topics=template.npc.topics?structuredClone(template.npc.topics):undefined}
+      entity.aliases=[...template.aliases];entity.description=template.description;entity.inspectFact=template.inspectFact;entity.inspectVariants=template.inspectVariants;entity.text=template.text;entity.unlockFact=template.unlockFact
+      if(entity.npc&&template.npc){entity.npc.topics=template.npc.topics?structuredClone(template.npc.topics):undefined;entity.npc.talk=template.npc.talk;entity.npc.talkVariants=template.npc.talkVariants;entity.npc.fact=template.npc.fact;entity.npc.refuse=template.npc.refuse}
     }
     const entries=Array.isArray(payload.entries)?payload.entries.filter((e:Entry)=>object(e)&&['system','command','error'].includes(e.kind)&&typeof e.text==='string').slice(-300):[]
     return {state:x,entries}

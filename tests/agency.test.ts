@@ -66,7 +66,7 @@ describe('RPG agency',()=>{
     const s=go(fresh(),prep.slice(0,-2));delete s.entities.jhel!.npc!.topics
     const loaded=loadSession([p],{getItem:()=>JSON.stringify({state:s,entries:[]})})!.state
     expect(loaded.clock).toBe(s.clock)
-    expect(view(p,loaded).entities.jhel?.npc?.topics.length).toBe(2)
+    expect(view(p,loaded).entities.jhel?.npc?.topics.length).toBe(3)
   })
   it('guarding has an observable, single-use benefit when a hostile reaches the same room',()=>{
     let s=go(fresh(),[...prep,'invitar a jhel','oeste','pedir vigilancia a jhel'])

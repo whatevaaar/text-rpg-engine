@@ -20,7 +20,12 @@ jobs:
       - run: node scripts/ux-baseline.mjs
       - run: node scripts/agency-smoke.mjs
       - run: node scripts/release-smoke.mjs
+      - run: node scripts/immersion-smoke.mjs
+        env:
+          SCREENSHOT_DIR: dist/review
       - uses: actions/upload-artifact@v4
         with:
-          name: umbral-v0.2-rc
-          path: dist/umbral.html
+          name: umbral-v0.3-rc
+          path: |
+            dist/umbral.html
+            dist/review/*.png
