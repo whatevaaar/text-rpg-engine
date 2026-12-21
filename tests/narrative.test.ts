@@ -42,3 +42,19 @@ it('Jhel no longer claims possession after transferring the relic',()=>{
  expect(r.messages.join()).toContain('ya no guarda')
  expect(r.state.knownFacts).not.toContain('Jhel-Fries conserva la reliquia.')
 })
+it('questions appear only after observations and disappear as mysteries resolve',()=>{
+ const s=fresh()
+ expect(view(p,s).inquiries).toEqual([])
+ const r=step(p,s,{verb:'examine',target:'mantas'})
+ expect(view(p,r.state).inquiries).toEqual([{id:'missing',question:'¿Qué les ocurrió a los cuatro expedicionarios?',resolved:false}])
+ r.state.knownFacts.push('Faraj y Oren no sobrevivieron.','Geteli se volvió contra Jhel-Fries.')
+ expect(view(p,r.state).inquiries?.[0]?.resolved).toBe(true)
+})
+it('does not advertise a specific relic solution without evidence, yet supports experimentation',()=>{
+ const s=fresh();s.location='guarida';s.visited.push('guarida');s.entities.antorcha!.on=true;s.entities.reliquia!.location='@player'
+ const i={verb:'use',target:'presa',instrument:'reliquia'} as const
+ expect(view(p,s).actions.some(a=>a.intent.verb==='use'&&a.intent.instrument==='reliquia')).toBe(false)
+ expect(step(p,s,i).accepted).toBe(true)
+ s.knownFacts.push('La reliquia puede alterar la presa de barro.')
+ expect(view(p,s).actions.some(a=>a.intent.verb==='use'&&a.intent.instrument==='reliquia')).toBe(true)
+})

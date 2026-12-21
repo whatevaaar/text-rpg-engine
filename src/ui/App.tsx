@@ -51,7 +51,7 @@ function CharacterInfo({current,pack}:{current:PlayerView;pack:Package}){
 function Objectives({current}:{current:PlayerView}){
   const a=current.adventure
   if(!a)return null
-  return <div className="objectives"><p className="eyebrow">EXPEDICIÓN</p><h3>{a.objective}</h3><div className={a.hasRelic?'objective done':'objective'}><span>{a.hasRelic?'✓':'○'}</span> Recuperar la reliquia</div><div className={a.rescued?'objective done':'objective'}><span>{a.rescued?'✓':'○'}</span> Rescatar supervivientes{!a.rescued&&current.visible.some(c=>current.entities[c.id]?.npc?.following)&&<small> · acompaña, aún no a salvo</small>}</div><div className={a.restored?'objective done':'objective'}><span>{a.restored?'✓':'○'}</span> Restaurar las cuevas</div></div>
+  return <div className="objectives"><h3>Encargo</h3><p>{a.objective}</p>{a.hasRelic&&<p className="journal-note">La reliquia está en tu mochila.</p>}{a.rescued&&<p className="journal-note">La superviviente está a salvo.</p>}{a.restored&&<p className="journal-note">El agua volvió a las raíces.</p>}{!!current.inquiries?.filter(q=>!q.resolved).length&&<><h3>Preguntas abiertas</h3><ul className="inquiries">{current.inquiries.filter(q=>!q.resolved).map(q=><li key={q.id}>{q.question}</li>)}</ul></>}</div>
 }
 function ExpeditionEnding({current}:{current:PlayerView}){
   const a=current.adventure!
@@ -200,7 +200,7 @@ export default function App(){
       </>:section==='inventory'?<>
         <h3>Objetos <small>{current.adventure?current.inventory.length+'/'+current.adventure.inventoryLimit:''}</small></h3>{current.inventory.length?current.inventory.map(object):<p className="muted">Vacío.</p>}
       </>:section==='map'?<><h3>Conexiones conocidas</h3><KnownMap current={current}/></>:section==='character'?<><CharacterInfo current={current} pack={pack}/><p className="muted">{saveStatus==='ok'?'Guardada en este navegador':'No se pudo guardar'}</p><button className="quiet" onClick={reset}>Nueva partida</button></>:<>
-        <Objectives current={current}/><h3>Evidencias</h3>{current.evidence.length?current.evidence.map(f=><div key={f.text} className="evidence"><small>{f.source?[f.source.kind==='conversation'?'Conversación':f.source.kind==='discovery'?'Hallazgo':'Observación',f.source.subject,f.source.location].filter(Boolean).join(' · '):'Origen no registrado'}</small><p>{f.text}</p></div>):<p className="muted">Todavía no hay evidencias registradas.</p>}<p className="credits muted">{attribution}</p>
+        <Objectives current={current}/><h3>Mis hallazgos</h3>{current.evidence.length?current.evidence.map(f=><div key={f.text} className="evidence"><small>{f.source?[f.source.kind==='conversation'?'Conversación':f.source.kind==='discovery'?'Hallazgo':'Observación',f.source.subject,f.source.location].filter(Boolean).join(' · '):'Origen no registrado'}</small><p>{f.text}</p></div>):<p className="muted">Todavía no hay evidencias registradas.</p>}<p className="credits muted">{attribution}</p>
       </>}
       </div>
     </aside>

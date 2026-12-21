@@ -150,3 +150,4 @@ a{color:var(--accent);text-underline-offset:3px}.campaign-choice{display:grid;ga
 .end-card .ending-stats{font-size:.75rem;line-height:1.5}
 .action-dock>.primary{width:100%}
 .mission-purpose{font:italic 1.05rem/1.55 Georgia,serif;color:#e2c88d;max-width:60ch}
+.inquiries{margin:0;padding-left:1.15rem;line-height:1.5;color:#e7dfcc;font-family:Georgia,serif}.inquiries li+li{margin-top:.6rem}.journal-note{color:#bdd19c;font-size:.83rem;line-height:1.45}.objectives>p{font:1rem/1.5 Georgia,serif}.objectives h3:not(:first-child){margin-top:.65rem}

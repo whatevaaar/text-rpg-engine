@@ -52,7 +52,7 @@ export function view(pack:Package,state:State):PlayerView {
   const result:PlayerView={
     map:{nodes:ids.map(id=>({id,name:pack.locations[id]!.name,visited:state.visited.includes(id)})),paths},
     evidence:state.knownFacts.map(text=>{const source=state.factSources?.[text];return {text,source:source?{...source,location:pack.locations[source.location]?.name??'Lugar conocido'}:undefined}}),
-    actions:[],location:{id:room.id,name:room.name,lit,description:sceneDescription(pack,state),warning:room.warning,safe:room.safe},clock:state.clock,player:{...state.player},
+    actions:[],inquiries:a?.inquiries?.filter(q=>q.after.every(f=>state.knownFacts.includes(f))).map(q=>({id:q.id,question:q.question,resolved:!!(q.resolvedFlag&&j?.flags[q.resolvedFlag])||!!(q.resolvedBy?.length&&q.resolvedBy.every(f=>state.knownFacts.includes(f)))})),location:{id:room.id,name:room.name,lit,description:sceneDescription(pack,state),warning:room.warning,safe:room.safe},clock:state.clock,player:{...state.player},
     visible:objects.filter(e=>!carried(state,e)).map(candidate),inventory,
     exits:knownExits(pack,state).map(e=>{const r=pack.locations[e.to]!;return{id:r.id,name:r.name,aliases:[...r.aliases,...(e.direction?[e.direction]:[])],kind:'location'}}),
     knownLocations:state.visited.map(id=>({id,name:pack.locations[id]!.name})),knownFacts:[...state.knownFacts],

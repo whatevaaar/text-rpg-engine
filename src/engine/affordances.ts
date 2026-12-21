@@ -66,7 +66,7 @@ export function projectActions(pack:Package,state:State,v:PlayerView):Affordance
       if(!weapons.length)simple('attack','Atacar',undefined,n.behavior!=='hostile')
       for(const tool of weapons)withTool('attack','Atacar con '+tool.name,tool.id,'atacar '+c.name+' con '+tool.name,n.behavior!=='hostile')
     }
-    for(const rule of custom.filter(x=>x.offer&&x.verb==='use')){
+    for(const rule of custom.filter(x=>x.offer&&x.verb==='use'&&(!x.offerFact||v.knownFacts.includes(x.offerFact)))){
       if(e.open)continue
       for(const tool of v.inventory.filter(x=>(!rule.instrument||x.id===rule.instrument)&&(!rule.instrumentTag||v.entities[x.id]?.tags?.includes(rule.instrumentTag))&&v.entities[x.id]?.charges!==0))
         withTool('use','Usar '+tool.name,tool.id,'usar '+tool.name+' en '+c.name)
