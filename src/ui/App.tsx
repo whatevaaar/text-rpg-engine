@@ -10,7 +10,7 @@ import {parse,suggestions} from '../parser/spanish'
 import {clear,loadSession,saveSession,type Entry} from '../persistence/save'
 
 const packs=[bloodOlms,fixture]
-const examples=['inventario','preguntar a [persona] por [tema]','pedir espera a [persona]','pedir vigilancia a [persona]','distraer [adversario] con [objeto]','mirar','examinar [objeto]','tomar [objeto]','buscar en [objeto]','abrir [objeto]','usar [objeto] en [objetivo]','encender [objeto]','ir a [lugar]','escabullirse a [lugar]','excavar [muro] con [herramienta]','hablar con [persona]','persuadir a [persona]','pedir reliquia a [persona]','invitar a [persona]','dar [objeto] a [persona]','atacar [enemigo] con [arma]','defenderse','descansar','comer [objeto]','esperar','terminar expedición']
+const examples=['escuchar','oler','inventario','preguntar a [persona] por [tema]','pedir espera a [persona]','pedir vigilancia a [persona]','distraer [adversario] con [objeto]','mirar','examinar [objeto]','tomar [objeto]','buscar en [objeto]','abrir [objeto]','usar [objeto] en [objetivo]','encender [objeto]','ir a [lugar]','escabullirse a [lugar]','excavar [muro] con [herramienta]','hablar con [persona]','persuadir a [persona]','pedir reliquia a [persona]','invitar a [persona]','dar [objeto] a [persona]','atacar [enemigo] con [arma]','defenderse','descansar','comer [objeto]','esperar','terminar expedición']
 const attributeHelp={strength:'Resistir heridas y forzar',dexterity:'Moverte y evitar peligros',will:'Convencer y mantener la calma'}
 const defaultProfile=guidedProfile('','balanced','balanced')
 const newSeed=()=>globalThis.crypto?.getRandomValues(new Uint32Array(1))[0]||Date.now()>>>0
@@ -68,10 +68,14 @@ function ExpeditionEnding({current}:{current:PlayerView}){
   </section>
 }
 function ObjectContext({chosen,current,execute,onClose}:{chosen:Candidate;current:PlayerView;execute:Execute;onClose:()=>void}){
+  const [target,setTarget]=useState('')
   const actions=current.actions.filter(a=>a.intent.target===chosen.id)
+  const canUse=current.inventory.some(x=>x.id===chosen.id)&&current.visible.length>0&&!current.entities[chosen.id]?.armor
+  const destination=current.visible.find(c=>c.id===target)
   const render=(a:typeof actions[number])=><button key={a.command} disabled={!!a.reason} title={a.reason} onClick={()=>execute(a.intent,a.command)} className={a.intent.verb==='attack'?'danger-action':''}>{a.label}{a.reason&&<small className="action-reason">{a.reason}</small>}</button>
   return <div className="context" data-testid="object-context"><div className="section-title"><h3>{chosen.name}</h3><button className="quiet" aria-label="Cerrar acciones" onClick={onClose}>×</button></div>
     <div className="context-actions">{actions.filter(a=>!a.risky).map(render)}</div>
+    {canUse&&<div className="combine-tool"><label className="field">Usar en…<select value={target} onChange={e=>setTarget(e.target.value)}><option value="">Elegir objetivo</option>{current.visible.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label><button disabled={!destination} onClick={()=>destination&&execute({verb:'use',instrument:chosen.id,target:destination.id},'usar '+chosen.name+' en '+destination.name)}>Probar</button></div>}
     {actions.some(a=>a.risky)&&<details className="risky-actions"><summary>Acciones arriesgadas</summary><div className="context-actions">{actions.filter(a=>a.risky).map(render)}</div></details>}
   </div>
 }
@@ -145,6 +149,13 @@ export default function App(){
   const chosen=(section==='inventory'?current.inventory:current.visible).find(c=>c.id===selection)
   const hints=suggestions(command,current)
   const object=(c:Candidate)=>{const e=current.entities[c.id];return <button key={c.id} disabled={finished} className={'object '+(chosen?.id===c.id?'selected':'')} onClick={()=>{setSelection(c.id);setReference(c.id)}}><span className={'object-dot '+(e?.npc?'npc-dot':'')}/><span>{c.name}{e?.npc?.following&&<small> · acompaña</small>}{e?.npc?.waiting&&<small> · {e.npc.guarding?'vigila':'espera aquí'}</small>}{e?.npc?.behavior==='hostile'&&<small> · {e.npc.condition.toLowerCase()}</small>}{e?.npc?.defeated&&e.npc.behavior!=='hostile'&&<small> · derrotado</small>}{e?.light&&e.on&&<small> · encendida</small>}{e?.charges!==undefined&&<small> · {e.charges} cargas</small>}</span><span className="subtle">›</span></button>}
+  const describe=(text:string)=>{
+    const matches=current.visible.filter(c=>text.toLocaleLowerCase('es').includes(c.name.toLocaleLowerCase('es'))).sort((a,b)=>b.name.length-a.name.length)
+    if(!matches.length||finished)return text
+    const escape=(s:string)=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')
+    const pattern=new RegExp('('+matches.map(c=>escape(c.name)).join('|')+')','gi')
+    return text.split(pattern).map((part,i)=>{const c=matches.find(c=>c.name.toLocaleLowerCase('es')===part.toLocaleLowerCase('es'));return c?<button className="inline-object" key={i} onClick={()=>{setSection('environment');setSelection(c.id);setReference(c.id);setMobileOpen(true)}}>{part}</button>:part})
+  }
   const exitReason=(id:string)=>current.actions.find(a=>a.intent.verb==='move'&&a.intent.target===id)?.reason
   const quick=(verb:Verb,label:string)=><button disabled={finished} onClick={()=>execute({verb},label)}>{label}</button>
   const lastCommand=entries.map(e=>e.kind).lastIndexOf('command')
@@ -161,11 +172,11 @@ export default function App(){
         <div className="location-title"><div><p className="eyebrow">{pack.name}</p><h1>{current.location.name}</h1></div><div className="clock"><span>INTERVALO</span><strong>{String(current.clock).padStart(2,'0')}</strong></div></div>
         <div className="zone-status"><span className={'status-dot '+(!current.location.lit?'dim':'')}/>{current.location.lit?'Iluminada':'Oscuridad'}{current.adventure&&<><span className="sep">·</span><span>Protección <strong>{current.adventure.vitals.hp}/{current.adventure.vitals.maxHp}</strong></span><span className="sep">·</span><span>Fuerza <strong>{current.adventure.vitals.strength}/{current.player.strength}</strong></span></>}</div>
         <div className="transcript" role="log" aria-label="Resultado de la última acción" aria-live="polite" aria-atomic="true">
-          {latest.length>0&&<div className="action-result" data-testid="action-result">{latest.map(renderEntry)}</div>}
+          {latest.length>1&&<div className="action-result" data-testid="action-result">{latest.map(renderEntry)}</div>}
         </div>
         {finished&&current.adventure?<ExpeditionEnding current={current}/>:<div className="present-scene">
           {lastCommand<0&&<><p className="mission-intro">{pack.adventure?.intro??'Banco de pruebas de interacción.'}</p>{pack.adventure?.purposes?.find(p=>p.id===current.player.purpose)&&<p className="mission-purpose">{current.player.name}. {pack.adventure.purposes.find(p=>p.id===current.player.purpose)?.motivation}</p>}<p className="onboarding">Toca un objeto de tu entorno o escribe una acción. Mirar y consultar la mochila no consumen tiempo.</p></>}
-          <p className="scene-description">{current.location.description??(!current.location.lit?'Oscuridad. Necesitas una fuente de luz.':'Te encuentras en '+current.location.name+'.')}</p>
+          <p className="scene-description">{describe(current.location.description??(!current.location.lit?'Oscuridad. Necesitas una fuente de luz.':'Te encuentras en '+current.location.name+'.'))}</p>
           {companion&&<p className="companion-status">{companion.name} te acompaña.</p>}
           {current.location.warning&&<div className="warning">{current.location.warning}</div>}
           {enemies.length>0&&<div className="encounter">{enemies.map(c=><div key={c.id} className="enemy-state"><strong>{c.name}</strong><span>{current.entities[c.id]?.npc?.condition}</span></div>)}{current.adventure?.threatened?<p>Estás expuesto. Defenderte reduce el daño probable; retirarte puede fallar. Distraer consume un turno y deja el objeto en el suelo.</p>:<p>El adversario está dormido. Evita hacer ruido si quieres pasar inadvertido.</p>}</div>}
@@ -192,7 +203,7 @@ export default function App(){
     <aside className={'right panel '+(mobileOpen?'sheet-open':'')} id="world-tools" aria-label={sections.find(s=>s.id===section)?.label}>
       <div className="sheet-heading"><h2>{sections.find(s=>s.id===section)?.label}</h2><button className="quiet" aria-label="Cerrar panel" onClick={()=>{setMobileOpen(false);dockRef.current?.querySelector<HTMLButtonElement>('[aria-pressed=true]')?.focus()}}>Cerrar ×</button></div>
       <div className="right-content">
-      {chosen&&!finished&&<ObjectContext chosen={chosen} current={current} execute={execute} onClose={()=>setSelection(undefined)}/>}
+      {chosen&&!finished&&<ObjectContext key={chosen.id} chosen={chosen} current={current} execute={execute} onClose={()=>setSelection(undefined)}/>}
       {section==='environment'?<>
         <h3>A tu alrededor</h3>{current.visible.length?current.visible.map(object):<p className="muted">No distingues objetos.</p>}
         <div className="section-title exits-heading"><h3>Salidas</h3>{current.adventure&&<button className="sneak" aria-pressed={stealth} onClick={()=>setStealth(v=>!v)}>{stealth?'Sigilo activo':'Ir con sigilo'}</button>}</div>

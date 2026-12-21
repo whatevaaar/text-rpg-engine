@@ -1,4 +1,5 @@
 import {expect,it} from 'vitest'
+import {parse} from '../src/parser/spanish'
 import {bloodOlms as p} from '../src/content/blood-olms'
 import {createState,step,view} from '../src/engine/engine'
 import {narrativeMessages} from '../src/engine/narrative'
@@ -57,4 +58,20 @@ it('does not advertise a specific relic solution without evidence, yet supports 
  expect(step(p,s,i).accepted).toBe(true)
  s.knownFacts.push('La reliquia puede alterar la presa de barro.')
  expect(view(p,s).actions.some(a=>a.intent.verb==='use'&&a.intent.instrument==='reliquia')).toBe(true)
+})
+it('accepts first-person commands and sensory observations without consuming time',()=>{
+ const s=step(p,fresh(),{verb:'move',target:'boca'}).state
+ const v=view(p,s)
+ expect(parse('huelo el aire',v)).toEqual({kind:'intent',intent:{verb:'sense',topic:'smell'}})
+ const r=step(p,s,{verb:'sense',topic:'smell'})
+ expect(r.timeCost).toBe(0);expect(r.messages.join()).toContain('llama azul')
+ expect(parse('quiero examinar mantas',view(p,fresh()))).toEqual({kind:'intent',intent:{verb:'examine',target:'mantas'}})
+ expect(parse('voy a boca azul',view(p,fresh()))).toEqual({kind:'intent',intent:{verb:'move',target:'boca'}})
+})
+it('recognizes a single NPC question but still rejects compound actions',()=>{
+ const s=fresh();s.location='refugio';s.visited.push('refugio');s.entities.antorcha!.on=true
+ const v=view(p,s)
+ expect(parse('¿Jhel, estás herida?',v)).toEqual({kind:'intent',intent:{verb:'ask',target:'jhel',topic:'estado'}})
+ expect(parse('Jhel, estás herida y toma una daga',v).kind).toBe('error')
+ expect(parse('Jhel, dónde está el tesoro',v).kind).toBe('error')
 })

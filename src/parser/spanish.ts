@@ -1,18 +1,18 @@
 import type {Candidate, Intent, PlayerView, Verb} from '../engine/types'
 export type ParseResult = {kind:'intent';intent:Intent}|{kind:'clarify';message:string;candidates:Candidate[];commands:string[]}|{kind:'error';message:string}
 const aliases:Record<Verb,string[]>={
-  ask:['preguntar a','pregunta a'],stay:['pedir espera a','pide espera a','dile que espere a'],guard:['pedir vigilancia a','pide vigilancia a'],distract:['distraer','distrae'],
+  sense:['escuchar','oler'],ask:['preguntar a','pregunta a'],stay:['pedir espera a','pide espera a','dile que espere a'],guard:['pedir vigilancia a','pide vigilancia a'],distract:['distraer','distrae'],
   inventory:['inventario','mochila','ver mochila','que tengo en mi mochila','que llevo','que tengo','que hay en mi mochila'],
-  look:['mirar','mira','observar','observa','ver','vista'],
-  examine:['examinar','examina','inspeccionar','inspecciona','revisar','revisa','mirar','mira','observa','observar','ver','checar','checa'],
-  move:['retirarse a','retirate a','huir a','ir a','ve a','ve al','ir al','entrar en','entra en','caminar a','camina a','moverse a','avanzar a','avanza a','ir','ve'],
-  take:['tomar','toma','recoger','recoge','coger','coge','agarrar','agarra','levantar','levanta'],
+  look:['mirar','miro','mira','observar','observa','ver','vista'],
+  examine:['examinar','examino','examina','miro','reviso','inspeccionar','inspecciona','revisar','revisa','mirar','mira','observa','observar','ver','checar','checa'],
+  move:['retirarse a','voy a','entro en','retirate a','huir a','ir a','ve a','ve al','ir al','entrar en','entra en','caminar a','camina a','moverse a','avanzar a','avanza a','ir','ve'],
+  take:['tomar','tomo','toma','recojo','agarro','recoger','recoge','coger','coge','agarrar','agarra','levantar','levanta'],
   drop:['soltar','suelta','dejar','deja','tirar','tira'],
-  open:['abrir','abre'],close:['cerrar','cierra'],use:['usar','usa','utilizar','utiliza','emplear','emplea'],
-  light:['encender','enciende','prender','prende'],extinguish:['apagar','apaga'],
-  search:['buscar en','busca en','registrar','registra','buscar','busca','esculcar','apartar','aparta','mover','mueve'],read:['leer','lee'],wait:['esperar','espera','pasar turno'],force:['forzar','fuerza','forza'],
+  open:['abrir','abre'],close:['cerrar','cierra'],use:['usar','uso','usa','utilizar','utiliza','emplear','emplea'],
+  light:['encender','enciendo','enciende','prender','prende'],extinguish:['apagar','apago','apaga'],
+  search:['buscar en','busco en','busco','busca en','registrar','registra','buscar','busca','esculcar','apartar','aparta','mover','mueve'],read:['leer','lee'],wait:['esperar','espera','pasar turno'],force:['forzar','fuerza','forza'],
   sneak:['ir sigilosamente a','escabullirse a','escabullirse al','escabullete a','sigilo a'],dig:['excavar a mano','excavar','excava','cavar','cava','romper','rompe','derribar','derriba'],
-  talk:['hablar con','habla con','hablar','habla','conversar con','conversa con','preguntar a','pregunta a'],persuade:['persuadir a','persuade a','persuadir','convencer a','convence a'],invite:['invitar a','invita a','invitar','pedir ayuda a','pide ayuda a'],
+  talk:['hablar con','hablo con','habla con','hablar','habla','conversar con','conversa con','preguntar a','pregunta a'],persuade:['persuadir a','persuade a','persuadir','convencer a','convence a'],invite:['invitar a','invita a','invitar','pedir ayuda a','pide ayuda a'],
   request:['pedir objeto a','pide objeto a','pedir objeto','pide objeto','pedir reliquia a','pide reliquia a'],give:['dar','da','entregar','entrega'],attack:['atacar','ataca','golpear','golpea'],defend:['defender','defenderse','defiendete','protegerse','cubrirse'],rest:['descansar','descansa','reposar'],eat:['comer','come','consumir','consume'],finish:['terminar expedicion','finalizar expedicion','entregar hallazgo','terminar partida']
 }
 export const normalize=(value:string)=>value.toLocaleLowerCase('es').normalize('NFD').replace(/(?!\u0303)[\u0300-\u036f]/g,'').normalize('NFC').replace(/[¿?¡!]+/g,'').trim().replace(/\s+/g,' ')
@@ -27,9 +27,20 @@ function match(raw:string, candidates:Candidate[]):Candidate[] {
   return candidates.filter(c=>[c.name,...c.aliases].some(a=>forms.has(noun(a))))
 }
 export function parse(input:string, v:PlayerView, reference?:string):ParseResult {
-  const s=normalize(input.replace(/[.!?]+\s*$/,''))
+  const raw=input.replace(/[.!?]+\s*$/,'')
+  const s=normalize(raw).replace(/^(?:quiero|intento) /,'')
   if(!s)return error('Escribe una acción.')
-  if(/[;.,\n]/.test(input.replace(/[.!?]+\s*$/,''))||/\s(?:y|luego|despues)\s/.test(s))return error('Introduce una sola acción por turno.')
+  const vocative=s.match(/^([^,]+),\s*([^,;]+)$/)
+  if(vocative&&!/[;\n]/.test(raw)&&!/\s(?:y|luego|despues)\s/.test(s)){
+    const people=match(vocative[1]!,v.visible.filter(c=>!!v.entities[c.id]?.npc))
+    if(people.length===1){
+      const topic=v.entities[people[0]!.id]?.npc?.topics.find(t=>[t.id,t.label,...t.aliases].some(a=>noun(a)===noun(vocative[2]!)))
+      return topic?{kind:'intent',intent:{verb:'ask',target:people[0]!.id,topic:topic.id}}:error('No hay una respuesta para esa pregunta. Puedes hablar con '+people[0]!.name+'.')
+    }
+  }
+  if(/[;.,\n]/.test(raw)||/\s(?:y|luego|despues)\s/.test(s))return error('Introduce una sola acción por turno.')
+  if(/^(?:oler|huelo|olfateo|olfatear)(?: el aire)?$/.test(s))return {kind:'intent',intent:{verb:'sense',topic:'smell'}}
+  if(/^(?:escuchar|escucho|oigo|oir)(?: con atencion| el entorno| los sonidos)?$/.test(s))return {kind:'intent',intent:{verb:'sense',topic:'listen'}}
   if(aliases.inventory.includes(s))return {kind:'intent',intent:{verb:'inventory'}}
   if(aliases.look.includes(s))return {kind:'intent',intent:{verb:'look'}}
   for(const verb of ['wait','defend','rest','finish'] as const)if(aliases[verb].includes(s))return {kind:'intent',intent:{verb}}
@@ -42,7 +53,7 @@ export function parse(input:string, v:PlayerView, reference?:string):ParseResult
   if(referenced){if(!reference||!v.entities[reference]?.npc)return error('¿A quién quieres preguntar? Escribe «hablar con [persona]».');verb='ask';rest='@reference';askedTopic=referenced[1]!}
   for(const a of Object.entries(aliases).flatMap(([verb,words])=>words.map(word=>({verb:verb as Verb,word}))).sort((a,b)=>b.word.length-a.word.length)){
     if(verb)break
-    if(['ask','inventory','look','wait','defend','rest','finish'].includes(a.verb)) continue
+    if(['sense','ask','inventory','look','wait','defend','rest','finish'].includes(a.verb)) continue
     if(s===a.word){verb=a.verb;break}
     if(s.startsWith(a.word+' ')){verb=a.verb;rest=s.slice(a.word.length+1);break}
   }
@@ -55,7 +66,7 @@ export function parse(input:string, v:PlayerView, reference?:string):ParseResult
       if(verb)break
     }
   }
-  if(!verb)return error('No reconozco ese comando. Prueba un verbo del catálogo de acciones.')
+  if(!verb)return error('No entiendo esa acción. Prueba examinar algo, escuchar, hablar con alguien o utilizar un objeto.')
   if(!rest)return error('Especifica el objeto o destino.')
   const objects=[...v.visible,...v.inventory]
   const resolve=(raw:string, options:Candidate[]):Candidate[]=>raw==='@reference'?options.filter(c=>c.id===reference):match(raw,options)

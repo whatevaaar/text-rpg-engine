@@ -1,8 +1,8 @@
 export type Id = string
-export type Verb = 'ask' | 'stay' | 'guard' | 'distract' | 'inventory' | 'look' | 'examine' | 'move' | 'sneak' | 'take' | 'drop' | 'open' | 'close' | 'use' | 'light' | 'extinguish' | 'search' | 'read' | 'wait' | 'force' | 'dig' | 'talk' | 'persuade' | 'invite' | 'request' | 'give' | 'attack' | 'defend' | 'rest' | 'eat' | 'finish'
+export type Verb = 'sense' | 'ask' | 'stay' | 'guard' | 'distract' | 'inventory' | 'look' | 'examine' | 'move' | 'sneak' | 'take' | 'drop' | 'open' | 'close' | 'use' | 'light' | 'extinguish' | 'search' | 'read' | 'wait' | 'force' | 'dig' | 'talk' | 'persuade' | 'invite' | 'request' | 'give' | 'attack' | 'defend' | 'rest' | 'eat' | 'finish'
 export type Intent = { verb: Verb; target?: Id; instrument?: Id; topic?:Id }
 export type SceneVariant={text:string;when:{flag:Id}|{open:Id}|{absent:Id}|{following:Id}}
-export type Location = { id: Id; name: string; aliases: string[]; lit: boolean; description?:string; variants?:SceneVariant[]; warning?:string; safe?:boolean; gas?:boolean; exits: { to: Id; door?: Id; direction?: string; tactile?:boolean; hiddenUntil?:Id }[] }
+export type Location = { id: Id; name: string; aliases: string[]; lit: boolean; description?:string; sensory?:{listen?:string;smell?:string}; variants?:SceneVariant[]; warning?:string; safe?:boolean; gas?:boolean; exits: { to: Id; door?: Id; direction?: string; tactile?:boolean; hiddenUntil?:Id }[] }
 export type DialogueVariant={when:{flag:Id}|{giftAway:true};text:string;fact?:string}
 export type DialogueTopic={id:Id;label:string;aliases:string[];text:string;fact?:string;variants?:DialogueVariant[]}
 export type Npc = {
