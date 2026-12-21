@@ -12,7 +12,7 @@ export type Npc = {
 }
 export type Entity = {
   id: Id; name: string; aliases: string[]; location: Id;
-  ambient?:boolean; description?:string; inspectFact?:string; inspectVariants?:{flag:Id;text:string;fact?:string}[]; tactile?:boolean; tags?:string[]; weapon?:number; armor?:number; charges?:number; consumable?:boolean;
+  ambient?:boolean; sensory?:{listen?:string;smell?:string}; description?:string; inspectFact?:string; inspectVariants?:{flag:Id;text:string;fact?:string}[]; tactile?:boolean; tags?:string[]; weapon?:number; armor?:number; charges?:number; consumable?:boolean;
   portable?: boolean; forceable?:boolean; diggable?:boolean; container?: boolean; open?: boolean; locked?: boolean; key?: Id;
   light?: boolean; on?: boolean; hidden?: boolean; text?: string; reveal?: Id[];
   unlockFact?: string; trigger?: { delay: number; target: Id; field: 'open' | 'on'; value: boolean }; npc?:Npc;

@@ -97,7 +97,7 @@ function baseStep(pack:Package, original:State, intent:Intent, rules:RiskRules=f
   const instrument=intent.instrument ? state.entities[intent.instrument]:undefined
   let cost=0
   if(intent.verb==='inventory'){messages.push(v.inventory.length?'Llevas: '+v.inventory.map(e=>e.name).join(', ')+'.':'No llevas objetos.')}
-  else if(intent.verb==='sense'){if(intent.topic!=='listen'&&intent.topic!=='smell')return stop('¿Qué sentido quieres usar?');messages.push(pack.locations[state.location]!.sensory?.[intent.topic]??'No obtienes ninguna pista adicional de esa manera.')}
+  else if(intent.verb==='sense'){if(intent.topic!=='listen'&&intent.topic!=='smell')return stop('¿Qué sentido quieres usar?');if(intent.target&&!shown)return stop('No distingues ese objeto.');messages.push((intent.target?target?.sensory?.[intent.topic]:pack.locations[state.location]!.sensory?.[intent.topic])??'No obtienes ninguna pista adicional de esa manera.')}
   else if(intent.verb==='look'){messages.push(v.location.lit?(v.location.description??'Zona: '+v.location.name+'.'):'Oscuridad. Necesitas una fuente de luz.');if(v.location.warning)messages.push(v.location.warning)}
   else if(intent.verb==='move'){
     const exit=pack.locations[state.location]!.exits.find(e=>e.to===intent.target)

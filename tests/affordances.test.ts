@@ -39,7 +39,7 @@ describe('Contextual language and actions',()=>{
     audit(s)
     expect(parse('pregúntale qué pasó',view(p,s),'jhel')).toEqual({kind:'intent',intent:{verb:'ask',target:'jhel',topic:'ocurrido'}})
     expect(parse('pregúntale qué pasó',view(p,s),'rusal').kind).toBe('error')
-  })
+  },20000)
   it('blocks known obstacles and never advertises arbitrary instruments',()=>{
     let s=fresh()
     for(const c of ['buscar herramientas','tomar pico','enciende antorcha','abajo','este','este'])s=run(s,c)

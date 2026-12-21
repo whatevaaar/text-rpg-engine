@@ -4,17 +4,18 @@ const aliases:Record<Verb,string[]>={
   sense:['escuchar','oler'],ask:['preguntar a','pregunta a'],stay:['pedir espera a','pide espera a','dile que espere a'],guard:['pedir vigilancia a','pide vigilancia a'],distract:['distraer','distrae'],
   inventory:['inventario','mochila','ver mochila','que tengo en mi mochila','que llevo','que tengo','que hay en mi mochila'],
   look:['mirar','miro','mira','observar','observa','ver','vista'],
-  examine:['examinar','examino','examina','miro','reviso','inspeccionar','inspecciona','revisar','revisa','mirar','mira','observa','observar','ver','checar','checa'],
+  examine:['examinar','examino','examina','miro','reviso','inspeccionar','inspecciono','inspecciona','revisar','revisa','observo','mirar','mira','observa','observar','ver','checar','checa'],
   move:['retirarse a','voy a','entro en','retirate a','huir a','ir a','ve a','ve al','ir al','entrar en','entra en','caminar a','camina a','moverse a','avanzar a','avanza a','ir','ve'],
   take:['tomar','tomo','toma','recojo','agarro','recoger','recoge','coger','coge','agarrar','agarra','levantar','levanta'],
-  drop:['soltar','suelta','dejar','deja','tirar','tira'],
-  open:['abrir','abre'],close:['cerrar','cierra'],use:['usar','uso','usa','utilizar','utiliza','emplear','emplea'],
+  drop:['soltar','suelto','suelta','dejar','dejo','deja','tirar','tiro','tira'],
+  open:['abrir','abro','abre'],close:['cerrar','cierro','cierra'],use:['usar','uso','usa','utilizar','utiliza','emplear','emplea'],
   light:['encender','enciendo','enciende','prender','prende'],extinguish:['apagar','apago','apaga'],
-  search:['buscar en','busco en','busco','busca en','registrar','registra','buscar','busca','esculcar','apartar','aparta','mover','mueve'],read:['leer','lee'],wait:['esperar','espera','pasar turno'],force:['forzar','fuerza','forza'],
-  sneak:['ir sigilosamente a','escabullirse a','escabullirse al','escabullete a','sigilo a'],dig:['excavar a mano','excavar','excava','cavar','cava','romper','rompe','derribar','derriba'],
-  talk:['hablar con','hablo con','habla con','hablar','habla','conversar con','conversa con','preguntar a','pregunta a'],persuade:['persuadir a','persuade a','persuadir','convencer a','convence a'],invite:['invitar a','invita a','invitar','pedir ayuda a','pide ayuda a'],
-  request:['pedir objeto a','pide objeto a','pedir objeto','pide objeto','pedir reliquia a','pide reliquia a'],give:['dar','da','entregar','entrega'],attack:['atacar','ataca','golpear','golpea'],defend:['defender','defenderse','defiendete','protegerse','cubrirse'],rest:['descansar','descansa','reposar'],eat:['comer','come','consumir','consume'],finish:['terminar expedicion','finalizar expedicion','entregar hallazgo','terminar partida']
+  search:['buscar en','busco en','busco','busca en','registrar','registra','buscar','busca','esculcar','apartar','aparto','aparta','mover','muevo','mueve','quitar','quito','quita'],read:['leer','leo','lee'],wait:['esperar','espera','pasar turno'],force:['forzar','fuerzo','fuerza','forza'],
+  sneak:['ir sigilosamente a','escabullirse a','escabullirse al','escabullete a','sigilo a'],dig:['excavar a mano','excavar','excavo','excava','cavar','cavo','cava','romper','rompe','derribar','derriba'],
+  talk:['hablar con','hablo con','habla con','hablar','habla','conversar con','conversa con','preguntar a','pregunta a'],persuade:['persuadir a','persuado a','persuade a','persuadir','convencer a','convence a'],invite:['invitar a','invito a','invita a','invitar','pedir ayuda a','pide ayuda a'],
+  request:['pedir objeto a','pide objeto a','pedir objeto','pide objeto','pedir reliquia a','pide reliquia a'],give:['dar','doy','da','entregar','entrego','entrega'],attack:['atacar','ataca','golpear','golpeo','golpea'],defend:['defender','defenderse','defiendete','protegerse','cubrirse'],rest:['descansar','descansa','reposar'],eat:['comer','como','come','consumir','consumo','consume'],finish:['terminar expedicion','finalizar expedicion','entregar hallazgo','terminar partida']
 }
+const verbPhrases=Object.entries(aliases).flatMap(([verb,words])=>words.map(word=>({verb:verb as Verb,word}))).sort((a,b)=>b.word.length-a.word.length)
 export const normalize=(value:string)=>value.toLocaleLowerCase('es').normalize('NFD').replace(/(?!\u0303)[\u0300-\u036f]/g,'').normalize('NFC').replace(/[¿?¡!]+/g,'').trim().replace(/\s+/g,' ')
 const noun=(value:string)=>normalize(value).replace(/^(?:el|la|los|las|un|una|unos|unas|mi|mis|nuestro|nuestra|nuestros|nuestras|tu|tus)\s+/,'')
 const error=(message:string):ParseResult=>({kind:'error',message})
@@ -28,7 +29,12 @@ function match(raw:string, candidates:Candidate[]):Candidate[] {
 }
 export function parse(input:string, v:PlayerView, reference?:string):ParseResult {
   const raw=input.replace(/[.!?]+\s*$/,'')
-  const s=normalize(raw).replace(/^(?:quiero|intento) /,'')
+  let s=normalize(raw).replace(/^(?:quiero|intento|voy a intentar) /,'')
+  const stay=s.match(/^(?:pedir|pido|pide) a (.+) que (?:se quede|espere|vigile)$/)
+  if(stay)s=(s.endsWith('vigile')?'pedir vigilancia a ':'pedir espera a ')+stay[1]
+  if(reference&&/^(?:puedo|podria) (?:mover|apartar|quitar)(?:lo|la|los|las)$/.test(s))s='examinar @reference'
+  const pronoun=s.match(/^(?:lo|la|los|las) (.+)$/);if(pronoun&&reference)s=pronoun[1]+' @reference'
+  if(/^(?:aparto|apartar|quito|quitar|quita|muevo|mover) /.test(s))s=s.replace(/ del camino$/,'')
   if(!s)return error('Escribe una acción.')
   const vocative=s.match(/^([^,]+),\s*([^,;]+)$/)
   if(vocative&&!/[;\n]/.test(raw)&&!/\s(?:y|luego|despues)\s/.test(s)){
@@ -41,6 +47,8 @@ export function parse(input:string, v:PlayerView, reference?:string):ParseResult
   if(/[;.,\n]/.test(raw)||/\s(?:y|luego|despues)\s/.test(s))return error('Introduce una sola acción por turno.')
   if(/^(?:oler|huelo|olfateo|olfatear)(?: el aire)?$/.test(s))return {kind:'intent',intent:{verb:'sense',topic:'smell'}}
   if(/^(?:escuchar|escucho|oigo|oir)(?: con atencion| el entorno| los sonidos)?$/.test(s))return {kind:'intent',intent:{verb:'sense',topic:'listen'}}
+  const targetedSense=s.match(/^(?:escucho|escuchar|oigo|oir) (?:a )?(.+)$/)
+  if(targetedSense){const targets=match(targetedSense[1]!,v.visible);if(targets.length===1)return {kind:'intent',intent:{verb:'sense',target:targets[0]!.id,topic:'listen'}};return error('No distingues qué quieres escuchar. Puedes escuchar el entorno.')}
   if(aliases.inventory.includes(s))return {kind:'intent',intent:{verb:'inventory'}}
   if(aliases.look.includes(s))return {kind:'intent',intent:{verb:'look'}}
   for(const verb of ['wait','defend','rest','finish'] as const)if(aliases[verb].includes(s))return {kind:'intent',intent:{verb}}
@@ -51,7 +59,7 @@ export function parse(input:string, v:PlayerView, reference?:string):ParseResult
   if(explicit){verb='ask';rest=explicit[1]!;askedTopic=explicit[2]!}
   const referenced=s.match(/^(?:preguntale|preguntales) (?:por )?(.+)$/)
   if(referenced){if(!reference||!v.entities[reference]?.npc)return error('¿A quién quieres preguntar? Escribe «hablar con [persona]».');verb='ask';rest='@reference';askedTopic=referenced[1]!}
-  for(const a of Object.entries(aliases).flatMap(([verb,words])=>words.map(word=>({verb:verb as Verb,word}))).sort((a,b)=>b.word.length-a.word.length)){
+  for(const a of verbPhrases){
     if(verb)break
     if(['sense','ask','inventory','look','wait','defend','rest','finish'].includes(a.verb)) continue
     if(s===a.word){verb=a.verb;break}
@@ -59,7 +67,7 @@ export function parse(input:string, v:PlayerView, reference?:string):ParseResult
   }
   // Enclíticos seguros: una referencia explícita y aún accesible. Nunca resolver por proximidad.
   if(!verb&&reference){
-    for(const a of Object.entries(aliases).flatMap(([verb,words])=>words.map(word=>({verb:verb as Verb,word})))){
+    for(const a of verbPhrases){
       for(const suffix of ['lo','la','los','las']){
         if(s===a.word+suffix){verb=a.verb;rest='@reference';break}
       }
@@ -80,7 +88,7 @@ export function parse(input:string, v:PlayerView, reference?:string):ParseResult
   const targets=resolve(target,verb==='move'||verb==='sneak'?v.exits:objects)
   if(!targets.length)return error('No hay una referencia visible o conocida que coincida.')
   if(targets.length>1)return {kind:'clarify',message:'¿A cuál te refieres?',candidates:targets,commands:targets.map(c=>verb==='ask'?'preguntar a '+c.name+' por '+askedTopic:verb==='use'?'usar '+tool+' en '+c.name:verb==='give'?'dar '+tool+' a '+c.name:aliases[verb][0]+' '+c.name+(tool?' con '+tool:''))}
-  if(/^(?:mover|mueve|apartar|aparta) /.test(s)&&!v.entities[targets[0]!.id]?.searchable)return error('No sabes cómo apartar ese objeto. Puedes examinarlo primero.')
+  if(/^(?:mover|muevo|mueve|apartar|aparto|aparta|quitar|quito|quita) /.test(s)&&!v.entities[targets[0]!.id]?.searchable)return error('No sabes cómo apartar ese objeto. Puedes examinarlo primero.')
   if(verb==='ask'){
     const topic=v.entities[targets[0]!.id]?.npc?.topics.find(t=>[t.id,t.label,...t.aliases].some(a=>noun(a)===noun(askedTopic??'')))
     if(!topic)return error('Ese tema no tiene una respuesta conocida. Puedes hablar con la persona o elegir un tema.')
