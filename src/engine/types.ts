@@ -9,7 +9,7 @@ export type CompanionMind={trust:number;fear:number;knownRooms:Id[];warned:Id[];
 export type Npc = {
   hp:number; strength:number; dexterity:number; will:number; damage:number; armor?:number;
   behavior:'hostile'|'cautious'|'passive'; asleep?:boolean; alerted?:boolean; following?:boolean; defeated?:boolean;
-  autonomous?:boolean; mind?:CompanionMind; waiting?:boolean; guarding?:boolean; distracted?:boolean; topics?:DialogueTopic[]; patrol?:Id[]; talk?:string; talkVariants?:DialogueVariant[]; fact?:string; trustFlag?:Id; gift?:Id; refuse?:string;
+  autonomous?:boolean; mind?:CompanionMind; waiting?:boolean; guarding?:boolean; distracted?:boolean; topics?:DialogueTopic[]; patrol?:Id[]; talk?:string; talkFacts?:string[]; talkVariants?:DialogueVariant[]; fact?:string; trustFlag?:Id; gift?:Id; refuse?:string;
 }
 export type Material='clay'|'stone'|'wood'|'metal'|'organic'
 export type Entity = {
@@ -42,7 +42,7 @@ export type Interaction = {
 export type EvidenceDefinition={id:Id;title:string;fact:string}
 export type DeductionRule={id:Id;requires:Id[];conclusion:string}
 export type Adventure = {
-  intro:string; objective:string; evidenceLabels?:Record<string,string>; evidenceCatalog?:EvidenceDefinition[]; deductions?:DeductionRule[]; epilogue?:{lost:string;restored:string;unrestored:string}; inquiries?:{id:Id;question:string;after:string[];resolvedBy?:string[];resolvedFlag?:Id}[]; purposes?:{id:Id;label:string;motivation:string}[]; system:'cairn'; inventoryLimit:number; relic:Id; returnTo:Id;
+  intro:string; objective:string; evidenceLabels?:Record<string,string>; evidenceCatalog?:EvidenceDefinition[]; deductions?:DeductionRule[]; epilogue?:{lost:string;restored:string;unrestored:string}; inquiries?:{id:Id;question:string;after:string[];afterAny?:string[];resolvedBy?:string[];resolvedFlag?:Id}[]; purposes?:{id:Id;label:string;motivation:string;criterion?:{outcome?:'rescued'|'hasRelic';facts?:string[]};reflection?:{met:string;unmet:string}}[]; system:'cairn'; inventoryLimit:number; relic:Id; returnTo:Id;
   companion?:Id; restorationFlag?:Id; source:{title:string;author:string;url:string;license:string}; interactions:Interaction[];
 }
 export type Package = { id: Id; version: number; name: string; start: Id; locations: Record<Id, Location>; entities: Record<Id, Entity>; adventure?:Adventure }
@@ -79,7 +79,7 @@ export type Candidate = {id:Id; name:string; aliases:string[]; kind:'object'|'lo
 export type PlayerEntity = Pick<Entity,'material'|'worksOn'|'mass'|'ambient'|'name'|'portable'|'forceable'|'container'|'open'|'locked'|'light'|'on'|'location'|'diggable'|'weapon'|'armor'|'charges'|'consumable'|'tags'> & {readable:boolean;searchable:boolean;npc?:{behavior:Npc['behavior'];following:boolean;defeated:boolean;asleep:boolean;canRequest:boolean;trusted:boolean;waiting:boolean;guarding:boolean;distracted:boolean;condition:string;knownGift?:string;attitude?:string;topics:{id:Id;label:string;aliases:string[]}[]}}
 export type Affordance = {intent:Intent;label:string;command:string;reason?:string;risky?:boolean}
 export type PlayerView = {
-  actions:Affordance[]; inquiries?:{id:Id;question:string;resolved:boolean}[]; map:{nodes:{id:Id;name:string;visited:boolean}[];paths:KnownPath[]}; evidence:{id?:Id;title?:string;text:string;label?:string;source?:{location:string;subject?:string;kind:FactSource['kind']}}[];
+  actions:Affordance[]; purpose?:{motivation:string;met:boolean}; inquiries?:{id:Id;question:string;resolved:boolean}[]; map:{nodes:{id:Id;name:string;visited:boolean}[];paths:KnownPath[]}; evidence:{id?:Id;title?:string;text:string;label?:string;source?:{location:string;subject?:string;kind:FactSource['kind']}}[];
   location: {id:Id; name:string; lit:boolean; description?:string; warning?:string; safe?:boolean}; clock:number; player:Profile; visible:Candidate[]; inventory:Candidate[];
   exits:Candidate[]; knownLocations:{id:Id;name:string}[]; knownFacts:string[]; entities: Record<Id,PlayerEntity>;
   adventure?:{objective:string;hasRelic:boolean;rescued:boolean;companionKnown:boolean;restored:boolean;canFinish:boolean;inventoryLimit:number;threatened:boolean;vitals:Vitals;ending:Journey['ending'];deathMode:DeathMode;setbacks:number}

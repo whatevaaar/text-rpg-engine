@@ -137,7 +137,7 @@ export function adventureStep(pack:Package,original:State,intent:Intent,rules:Ri
         if(!n||n.defeated||n.behavior==='hostile')return stop('No parece dispuesto a conversar.')
         if(!n.talk)return stop('No responde con palabras.')
         cost=n.trustFlag&&!j().flags[n.trustFlag]?1:0
-        if(n.trustFlag){if(!j().flags[n.trustFlag])remember(target,{trust:Math.max(1,mind(target).trust)});flag(n.trustFlag,true)};const reply=dialogue(pack.entities[id]?.npc?.talkVariants);const detail=reply?reply.fact:n.fact;if(detail)fact(detail,'conversation');messages.push(reply?.text??n.talk);break
+        if(n.trustFlag){if(!j().flags[n.trustFlag])remember(target,{trust:Math.max(1,mind(target).trust)});flag(n.trustFlag,true)};const reply=dialogue(pack.entities[id]?.npc?.talkVariants);const detail=reply?reply.fact:n.fact;if(detail)fact(detail,'conversation');if(!reply)for(const known of pack.entities[id]?.npc?.talkFacts??[])fact(known,'conversation');messages.push(reply?.text??n.talk);break
       case 'ask':{
         if(!n||n.defeated||n.behavior==='hostile')return stop('No parece dispuesto a conversar.')
         const topic=n.topics?.find(t=>t.id===intent.topic&&(t.requiresFact??[]).every(f=>state.knownFacts.includes(f)))
