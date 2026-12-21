@@ -35,7 +35,7 @@ function valid(pack:Package,x:State):boolean{
   for(const e of Object.values(x.entities)){const m=e.npc?.mind;if(m&&(!object(m)||!integer(m.trust,0,3)||!integer(m.fear,0,4)||!integer(m.refusals)||typeof m.helped!=='boolean'||!strings(m.knownRooms)||!strings(m.warned)||[...m.knownRooms,...m.warned].some(id=>!pack.locations[id])))return false}
   if(x.visited.some(id=>!pack.locations[id])||x.queue.some(e=>!x.entities[e.target]||!integer(e.due)||!integer(e.sequence)||!['open','on'].includes(e.field)||typeof e.value!=='boolean'))return false
   if(x.paths!==undefined&&(!Array.isArray(x.paths)||x.paths.some(p=>!object(p)||typeof p.from!=='string'||typeof p.to!=='string'||!x.visited.includes(p.from)||!pack.locations[p.from]?.exits.some(e=>e.to===p.to&&e.direction===p.direction))))return false
-  if(x.factSources!==undefined&&(!object(x.factSources)||Object.entries(x.factSources).some(([fact,source])=>!x.knownFacts.includes(fact)||!object(source)||!pack.locations[source.location]||!['observation','conversation','discovery'].includes(source.kind)||(source.subject!==undefined&&typeof source.subject!=='string'))))return false
+  if(x.factSources!==undefined&&(!object(x.factSources)||Object.entries(x.factSources).some(([fact,source])=>!x.knownFacts.includes(fact)||!object(source)||!pack.locations[source.location]||!['observation','conversation','discovery','deduction'].includes(source.kind)||(source.subject!==undefined&&typeof source.subject!=='string'))))return false
   if(pack.adventure){
     const j=x.journey
     if(!object(j)||!object(j.vitals)||!integer(j.vitals.maxHp,1,6)||!integer(j.vitals.hp,0,j.vitals.maxHp)||!integer(j.vitals.strength,0,x.player.strength)||!integer(j.vitals.scars)||!integer(j.setbacks)||

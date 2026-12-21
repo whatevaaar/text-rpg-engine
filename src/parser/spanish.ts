@@ -1,7 +1,7 @@
 import type {Candidate, Intent, PlayerView, Verb} from '../engine/types'
 export type ParseResult = {kind:'intent';intent:Intent}|{kind:'clarify';message:string;candidates:Candidate[];commands:string[]}|{kind:'error';message:string}
 const aliases:Record<Verb,string[]>={
-  sense:['escuchar','oler'],ask:['preguntar a','pregunta a'],stay:['pedir espera a','pide espera a','dile que espere a'],guard:['pedir vigilancia a','pide vigilancia a'],distract:['distraer','distrae'],
+  deduce:['relacionar'],sense:['escuchar','oler'],ask:['preguntar a','pregunta a'],stay:['pedir espera a','pide espera a','dile que espere a'],guard:['pedir vigilancia a','pide vigilancia a'],distract:['distraer','distrae'],
   inventory:['inventario','mochila','ver mochila','que tengo en mi mochila','que llevo','que tengo','que hay en mi mochila'],
   look:['mirar','miro','mira','observar','observa','ver','vista'],
   examine:['examinar','examino','examina','miro','reviso','inspeccionar','inspecciono','inspecciona','revisar','revisa','observo','mirar','mira','observa','observar','ver','checar','checa'],
@@ -36,6 +36,13 @@ export function parse(input:string, v:PlayerView, reference?:string):ParseResult
   const pronoun=s.match(/^(?:lo|la|los|las) (.+)$/);if(pronoun&&reference)s=pronoun[1]+' @reference'
   if(/^(?:aparto|apartar|quito|quitar|quita|muevo|mover) /.test(s))s=s.replace(/ del camino$/,'')
   if(!s)return error('Escribe una acción.')
+  const deduction=s.match(/^(?:relacionar|relaciono|conectar) (.+) con (.+)$/)
+  if(deduction){
+    const resolve=(text:string)=>v.evidence.find(e=>e.id&&e.title&&noun(e.title)===noun(text))
+    const a=resolve(deduction[1]!),b=resolve(deduction[2]!)
+    return a?.id&&b?.id&&a.id!==b.id?{kind:'intent',intent:{verb:'deduce',evidence:[a.id,b.id]}}:error('Relaciona dos evidencias que conozcas por su título en el diario.')
+  }
+
   const vocative=s.match(/^([^,]+),\s*([^,;]+)$/)
   if(vocative&&!/[;\n]/.test(raw)&&!/\s(?:y|luego|despues)\s/.test(s)){
     const people=match(vocative[1]!,v.visible.filter(c=>!!v.entities[c.id]?.npc))

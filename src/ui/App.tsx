@@ -53,6 +53,13 @@ function Objectives({current,pack}:{current:PlayerView;pack:Package}){
   if(!a)return null
   return <div className="objectives"><h3>Encargo</h3><p>{a.objective}</p>{pack.adventure?.purposes?.find(p=>p.id===current.player.purpose)&&<><h3>Mi propósito</h3><p>{pack.adventure.purposes.find(p=>p.id===current.player.purpose)?.motivation}</p></>}{a.hasRelic&&<p className="journal-note">La reliquia está en tu mochila.</p>}{a.rescued&&<p className="journal-note">La superviviente está a salvo.</p>}{a.restored&&<p className="journal-note">El agua volvió a las raíces.</p>}{!!current.inquiries?.filter(q=>!q.resolved).length&&<><h3>Preguntas abiertas</h3><ul className="inquiries">{current.inquiries.filter(q=>!q.resolved).map(q=><li key={q.id}>{q.question}</li>)}</ul></>}</div>
 }
+function DeductionPanel({current,execute}:{current:PlayerView;execute:Execute}){
+  const [first,setFirst]=useState(''),[second,setSecond]=useState('')
+  const known=current.evidence.filter(e=>e.id&&e.title)
+  if(known.length<2)return null
+  const a=known.find(e=>e.id===first),b=known.find(e=>e.id===second)
+  return <details className="deduction-panel"><summary>Relacionar hallazgos</summary><label className="field">Primera evidencia<select value={first} onChange={e=>setFirst(e.target.value)}><option value="">Seleccionar</option>{known.map(e=><option key={e.id} value={e.id}>{e.title}</option>)}</select></label><label className="field">Segunda evidencia<select value={second} onChange={e=>setSecond(e.target.value)}><option value="">Seleccionar</option>{known.filter(e=>e.id!==first).map(e=><option key={e.id} value={e.id}>{e.title}</option>)}</select></label><button disabled={!a||!b||first===second} onClick={()=>a?.id&&b?.id&&execute({verb:'deduce',evidence:[a.id,b.id]},'relacionar '+a.title+' con '+b.title)}>Relacionar</button></details>
+}
 function ExpeditionEnding({current,pack}:{current:PlayerView;pack:Package}){
   const a=current.adventure!
   const won=a.ending==='won'
@@ -214,7 +221,7 @@ export default function App(){
       </>:section==='inventory'?<>
         <h3>Objetos <small>{current.adventure?current.inventory.length+'/'+current.adventure.inventoryLimit:''}</small></h3>{current.inventory.length?current.inventory.map(object):<p className="muted">Vacío.</p>}
       </>:section==='map'?<><h3>Conexiones conocidas</h3><KnownMap current={current}/></>:section==='character'?<><CharacterInfo current={current} pack={pack}/><p className="muted">{saveStatus==='ok'?'Guardada en este navegador':'No se pudo guardar'}</p><button className="quiet" onClick={reset}>Nueva partida</button></>:<>
-        <Objectives current={current} pack={pack}/><h3>Mis hallazgos</h3>{current.evidence.length?current.evidence.map(f=><div key={f.text} className="evidence"><small>{f.source?[f.source.kind==='conversation'?'Conversación':f.source.kind==='discovery'?'Hallazgo':'Observación',f.source.subject,f.source.location].filter(Boolean).join(' · '):'Origen no registrado'}</small><p>{f.label??f.text}</p></div>):<p className="muted">Todavía no hay evidencias registradas.</p>}<p className="credits muted">{attribution}</p>
+        <Objectives current={current} pack={pack}/>{!finished&&<DeductionPanel current={current} execute={execute}/>}<h3>Mis hallazgos</h3>{current.evidence.length?current.evidence.map(f=><div key={f.text} className="evidence"><small>{f.source?[f.source.kind==='deduction'?'Deducción':f.source.kind==='conversation'?'Conversación':f.source.kind==='discovery'?'Hallazgo':'Observación',f.source.subject,f.source.location].filter(Boolean).join(' · '):'Origen no registrado'}</small><p>{f.label??f.text}</p></div>):<p className="muted">Todavía no hay evidencias registradas.</p>}<p className="credits muted">{attribution}</p>
       </>}
       </div>
     </aside>

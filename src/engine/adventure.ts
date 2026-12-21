@@ -91,6 +91,15 @@ export function adventureStep(pack:Package,original:State,intent:Intent,rules:Ri
   const matched=compatible.find(r=>(r.conditions??[]).every(meets))
   if(matched){cost=matched.time;loud=!!matched.loud;for(const e of matched.effects)effect(e);messages.push(matched.message)}
   else if(custom.length)return stop(compatible.length?compatible[0]!.blocked??'No puedes realizar esa interacción.':'Ese instrumento no sirve para esta acción.')
+  else if(intent.verb==='deduce'){
+    const ids=intent.evidence??[]
+    if(ids.length!==2||new Set(ids).size!==2||ids.some(id=>!a.evidenceCatalog?.some(e=>e.id===id&&state.knownFacts.includes(e.fact))))return stop('Selecciona dos evidencias que hayas descubierto.')
+    const rule=a.deductions?.find(d=>d.requires.length===ids.length&&d.requires.every(id=>ids.includes(id)))
+    if(!rule)return stop('Las pistas aún no permiten establecer una relación firme.')
+    if(state.knownFacts.includes(rule.conclusion))return stop('Ya habías llegado a esa conclusión.')
+    emit({type:'fact',fact:rule.conclusion,source:{location:state.location,kind:'deduction'}})
+    messages.push(rule.conclusion)
+  }
   else if(intent.verb==='finish'){
     if(!v.adventure?.canFinish||hostiles().length)return stop('Debes volver al campamento con la reliquia y estar a salvo.')
     emit({type:'ending',ending:'won'});messages.push('Expedición completada. Reliquia recuperada.',v.adventure.rescued?'Rescate completado.':'Rescate no completado.',v.adventure.restored?'Equilibrio de las cuevas restaurado.':'Equilibrio de las cuevas no restaurado.')
@@ -131,7 +140,7 @@ export function adventureStep(pack:Package,original:State,intent:Intent,rules:Ri
         if(n.trustFlag){if(!j().flags[n.trustFlag])remember(target,{trust:Math.max(1,mind(target).trust)});flag(n.trustFlag,true)};const reply=dialogue(pack.entities[id]?.npc?.talkVariants);const detail=reply?reply.fact:n.fact;if(detail)fact(detail,'conversation');messages.push(reply?.text??n.talk);break
       case 'ask':{
         if(!n||n.defeated||n.behavior==='hostile')return stop('No parece dispuesto a conversar.')
-        const topic=n.topics?.find(t=>t.id===intent.topic)
+        const topic=n.topics?.find(t=>t.id===intent.topic&&(t.requiresFact??[]).every(f=>state.knownFacts.includes(f)))
         if(!topic)return stop('No tiene respuesta para ese tema.')
         cost=n.trustFlag&&!j().flags[n.trustFlag]?1:0
         if(n.trustFlag){if(!j().flags[n.trustFlag])remember(target,{trust:Math.max(1,mind(target).trust)});flag(n.trustFlag,true)}

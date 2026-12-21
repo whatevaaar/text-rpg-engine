@@ -180,3 +180,5 @@ a{color:var(--accent);text-underline-offset:3px}.campaign-choice{display:grid;ga
  .play-shell .main{background:#201e18}
 }
 @media(max-width:700px){.scene-actions{margin:12px 0}.nearby-actions button{min-height:44px}}
+
+.deduction-panel{display:grid;gap:8px;padding:10px 0;border-block:1px solid var(--border);font-size:.86rem}.deduction-panel summary{color:var(--accent);cursor:pointer}.deduction-panel label,.deduction-panel button{margin-top:10px}.deduction-panel select{width:100%}

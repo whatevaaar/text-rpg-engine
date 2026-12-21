@@ -45,6 +45,9 @@ export function validatePackage(pack:Package):string[]{
     check(entity(a.relic)&&location(a.returnTo),'Invalid expedition objective')
     check(!a.companion||pack.entities[a.companion]?.npc,'Invalid companion')
     check(a.source.title&&a.source.author&&a.source.url&&a.source.license,'Missing source attribution')
+    const evidenceIds=new Set(a.evidenceCatalog?.map(e=>e.id)??[])
+    check(evidenceIds.size===(a.evidenceCatalog?.length??0),'Duplicate evidence IDs')
+    for(const d of a.deductions??[])check(d.requires.length===2&&new Set(d.requires).size===2&&d.requires.every(id=>evidenceIds.has(id)),'Invalid deduction: '+d.id)
     for(const rule of a.interactions){
       check(entity(rule.target),'Unknown interaction target: '+rule.target)
       check(!rule.instrument||entity(rule.instrument),'Unknown interaction instrument: '+rule.instrument)
