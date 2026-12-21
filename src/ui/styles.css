@@ -149,3 +149,4 @@ a{color:var(--accent);text-underline-offset:3px}.campaign-choice{display:grid;ga
 .ending-ledger dd{margin:0;color:#ecd7a7;text-align:right}
 .end-card .ending-stats{font-size:.75rem;line-height:1.5}
 .action-dock>.primary{width:100%}
+.mission-purpose{font:italic 1.05rem/1.55 Georgia,serif;color:#e2c88d;max-width:60ch}

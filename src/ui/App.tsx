@@ -20,6 +20,7 @@ type Execute=(intent:Intent,label:string)=>void
 
 function Header(){return <header className="topbar"><div className="wordmark"><span className="mark">U</span><div><strong>UMBRAL</strong><small>FICCIÓN INTERACTIVA</small></div></div><span className="build">V 0.2 RC</span></header>}
 function CharacterSetup({pack,onStart,onBack}:{pack:Package;onStart:(profile:Profile,death:DeathMode)=>void;onBack:()=>void}){
+  const [purpose,setPurpose]=useState(pack.adventure?.purposes?.[0]?.id??'')
   const [mode,setMode]=useState<'guided'|'manual'>('guided')
   const [profile,setProfile]=useState<Profile>(defaultProfile)
   const [primary,setPrimary]=useState<Focus>('balanced')
@@ -29,6 +30,7 @@ function CharacterSetup({pack,onStart,onBack}:{pack:Package;onStart:(profile:Pro
   return <section className="launch-card">
     <div className="section-title"><h2>Tu personaje</h2><button className="quiet" onClick={onBack}>Volver</button></div>
     <label className="field">Nombre<input value={profile.name} onChange={e=>setProfile(s=>({...s,name:e.target.value}))} maxLength={50} placeholder="Nombre del personaje"/></label>
+    {pack.adventure?.purposes?.length?<label className="field">¿Qué te trae a las cuevas?<select value={purpose} onChange={e=>setPurpose(e.target.value)}>{pack.adventure.purposes.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select><small>{pack.adventure.purposes.find(p=>p.id===purpose)?.motivation}</small></label>:null}
     <div className="tabs"><button aria-pressed={mode==='guided'} onClick={()=>setMode('guided')}>Guiada</button><button aria-pressed={mode==='manual'} onClick={()=>{setProfile({...p});setMode('manual')}}>Manual</button></div>
     {mode==='guided'&&<>
       <label className="field">Un obstáculo bloquea el camino. ¿Cuál es tu primera reacción?<select value={primary} onChange={e=>setPrimary(e.target.value as Focus)}><option value="balanced">Evaluar todas las opciones</option><option value="strength">Apartarlo por la fuerza</option><option value="dexterity">Buscar cómo atravesarlo</option><option value="will">Mantener la calma y razonar</option></select></label>
@@ -37,12 +39,12 @@ function CharacterSetup({pack,onStart,onBack}:{pack:Package;onStart:(profile:Pro
     <div className="attributes">{attributes.map(([key,name])=>mode==='guided'?<div className="attribute-preview" key={key}><span>{name}</span><strong>{p[key]}</strong><small>{attributeHelp[key]}</small></div>:<label key={key}>{name}<input type="number" min={3} max={18} value={Number.isNaN(p[key])?'':p[key]} onChange={e=>setProfile(prev=>({...prev,[key]:e.target.valueAsNumber}))}/><small>{attributeHelp[key]}</small></label>)}</div>
     <p className="muted">{mode==='manual'?<>Total: {attributes.reduce((sum,[key])=>sum+p[key],0)}/30 · </>:null}La protección inicial se determina al comenzar.</p>
     {pack.adventure&&<label className="field">Si tu personaje cae<select value={death} onChange={e=>setDeath(e.target.value as DeathMode)}><option value="setback">Retirada al campamento</option><option value="permadeath">Muerte definitiva</option></select><small>{death==='setback'?'Conservas los hallazgos, pero puedes perder a tus acompañantes.':'La expedición termina al ser derrotado.'}</small></label>}
-    <button className="primary" disabled={!validProfile(p)} onClick={()=>onStart({...p,name:p.name.trim()},death)}>Empezar aventura <span>→</span></button>
+    <button className="primary" disabled={!validProfile(p)} onClick={()=>onStart({...p,name:p.name.trim(),...(purpose?{purpose}:{})},death)}>Empezar aventura <span>→</span></button>
   </section>
 }
-function CharacterInfo({current}:{current:PlayerView}){
+function CharacterInfo({current,pack}:{current:PlayerView;pack:Package}){
   const a=current.adventure
-  return <><h2 className="player-name">{current.player.name}</h2>{a&&<div className="vitals"><div className="vital-label"><span>Protección</span><strong>{a.vitals.hp}/{a.vitals.maxHp}</strong></div><div className="healthbar" role="progressbar" aria-label="Protección" aria-valuenow={a.vitals.hp} aria-valuemin={0} aria-valuemax={a.vitals.maxHp}><span style={{width:100*a.vitals.hp/a.vitals.maxHp+'%'}}/></div></div>}
+  return <><h2 className="player-name">{current.player.name}</h2>{pack.adventure?.purposes?.find(p=>p.id===current.player.purpose)&&<p className="muted">{pack.adventure.purposes.find(p=>p.id===current.player.purpose)?.motivation}</p>}{a&&<div className="vitals"><div className="vital-label"><span>Protección</span><strong>{a.vitals.hp}/{a.vitals.maxHp}</strong></div><div className="healthbar" role="progressbar" aria-label="Protección" aria-valuenow={a.vitals.hp} aria-valuemin={0} aria-valuemax={a.vitals.maxHp}><span style={{width:100*a.vitals.hp/a.vitals.maxHp+'%'}}/></div></div>}
     <div className="stat-list">{attributes.map(([key,name])=><div key={key}><span>{name}</span><strong>{key==='strength'&&a?a.vitals.strength:current.player[key]}{key==='strength'&&a&&a.vitals.strength!==current.player.strength?<small>/{current.player.strength}</small>:null}</strong></div>)}
     {a&&<><div><span>Cicatrices</span><strong>{a.vitals.scars}</strong></div><div><span>Retiradas</span><strong>{a.setbacks}</strong></div></>}</div></>
 }
@@ -104,7 +106,7 @@ export default function App(){
 
   function begin(profile:Profile,death:DeathMode){
     const next=createState(pack,profile,newSeed(),death)
-    setEntries([{kind:'system',text:pack.adventure?.intro??'Banco de pruebas de interacción.'},{kind:'system',text:pack.locations[pack.start]!.description??'Usa comandos o las acciones del entorno.'}])
+    setEntries([{kind:'system',text:pack.adventure?.intro??'Banco de pruebas de interacción.'},...pack.adventure?.purposes?.filter(p=>p.id===profile.purpose).map(p=>({kind:'system' as const,text:p.motivation}))??[]])
     setGame(next);setCreation(false);setCommand('');setSelection(undefined);setReference(undefined);setHistory([]);setHistoryIndex(-1);setClarifications([]);setSection('environment');setMobileOpen(false);setStealth(false)
   }
   function execute(intent:Intent,label:string){
@@ -162,7 +164,7 @@ export default function App(){
           {latest.length>0&&<div className="action-result" data-testid="action-result">{latest.map(renderEntry)}</div>}
         </div>
         {finished&&current.adventure?<ExpeditionEnding current={current}/>:<div className="present-scene">
-          {lastCommand<0&&<><p className="mission-intro">{pack.adventure?.intro??'Banco de pruebas de interacción.'}</p><p className="onboarding">Toca un objeto de tu entorno o escribe una acción. Mirar y consultar la mochila no consumen tiempo.</p></>}
+          {lastCommand<0&&<><p className="mission-intro">{pack.adventure?.intro??'Banco de pruebas de interacción.'}</p>{pack.adventure?.purposes?.find(p=>p.id===current.player.purpose)&&<p className="mission-purpose">{current.player.name}. {pack.adventure.purposes.find(p=>p.id===current.player.purpose)?.motivation}</p>}<p className="onboarding">Toca un objeto de tu entorno o escribe una acción. Mirar y consultar la mochila no consumen tiempo.</p></>}
           <p className="scene-description">{current.location.description??(!current.location.lit?'Oscuridad. Necesitas una fuente de luz.':'Te encuentras en '+current.location.name+'.')}</p>
           {companion&&<p className="companion-status">{companion.name} te acompaña.</p>}
           {current.location.warning&&<div className="warning">{current.location.warning}</div>}
@@ -197,7 +199,7 @@ export default function App(){
         {current.exits.length?current.exits.map(c=><button disabled={finished||!!exitReason(c.id)} title={exitReason(c.id)} key={c.id} className="object exit" onClick={()=>execute({verb:stealth?'sneak':'move',target:c.id},(stealth?'Escabullirse a ':'Ir a ')+c.name)}><span>{c.name}{exitReason(c.id)&&<small className="action-reason">{exitReason(c.id)}</small>}</span><span aria-hidden="true">→</span></button>):<p className="muted">No distingues salidas.</p>}
       </>:section==='inventory'?<>
         <h3>Objetos <small>{current.adventure?current.inventory.length+'/'+current.adventure.inventoryLimit:''}</small></h3>{current.inventory.length?current.inventory.map(object):<p className="muted">Vacío.</p>}
-      </>:section==='map'?<><h3>Conexiones conocidas</h3><KnownMap current={current}/></>:section==='character'?<><CharacterInfo current={current}/><p className="muted">{saveStatus==='ok'?'Guardada en este navegador':'No se pudo guardar'}</p><button className="quiet" onClick={reset}>Nueva partida</button></>:<>
+      </>:section==='map'?<><h3>Conexiones conocidas</h3><KnownMap current={current}/></>:section==='character'?<><CharacterInfo current={current} pack={pack}/><p className="muted">{saveStatus==='ok'?'Guardada en este navegador':'No se pudo guardar'}</p><button className="quiet" onClick={reset}>Nueva partida</button></>:<>
         <Objectives current={current}/><h3>Evidencias</h3>{current.evidence.length?current.evidence.map(f=><div key={f.text} className="evidence"><small>{f.source?[f.source.kind==='conversation'?'Conversación':f.source.kind==='discovery'?'Hallazgo':'Observación',f.source.subject,f.source.location].filter(Boolean).join(' · '):'Origen no registrado'}</small><p>{f.text}</p></div>):<p className="muted">Todavía no hay evidencias registradas.</p>}<p className="credits muted">{attribution}</p>
       </>}
       </div>

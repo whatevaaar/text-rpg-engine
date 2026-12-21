@@ -18,6 +18,7 @@ export const bloodOlms:Package={
   adventure:{
     intro:'La Orden de los Nueve busca a una expedición desaparecida en las cuevas del río Silversilk. Debes recuperar una reliquia capaz de moldear el barro y auxiliar a los supervivientes.',
     objective:'Recupera la reliquia y vuelve al campamento.',
+    purposes:[{id:'rescue',label:'Encontrar a los desaparecidos',motivation:'Tu prioridad es saber qué ocurrió con la expedición y sacar a quienes sigan vivos.'},{id:'relic',label:'Recuperar la reliquia',motivation:'Has venido por la reliquia de barro que busca la Orden de los Nueve.'},{id:'investigate',label:'Comprender las cuevas',motivation:'Quieres entender qué ocurrió bajo el río Silversilk.'}],
     system:'cairn',inventoryLimit:10,relic:'reliquia',returnTo:'campamento',companion:'jhel',restorationFlag:'agua-restaurada',
     source:{title:'CAS-2: Rise of the Blood Olms',author:'Yochai Gal',url:'https://cairnrpg.com/adventures/first-party/cas-2/',license:'CC BY-SA 4.0'},
     interactions

@@ -23,6 +23,7 @@ function valid(pack:Package,x:State):boolean{
      !integer(x.clock)||!strings(x.visited)||!x.visited.includes(x.location)||!strings(x.knownFacts)||!Array.isArray(x.queue)||
      !object(x.entities)||!object(x.player)||typeof x.player.name!=='string'||!x.player.name.trim()||!integer(x.nextSequence)||!integer(x.rngState,1,0xffffffff)||
      !strings(x.attempts)||[x.player.strength,x.player.dexterity,x.player.will].some(v=>!integer(v,3,18)))return false
+  if(x.player.purpose!==undefined&&!pack.adventure?.purposes?.some(p=>p.id===x.player.purpose))return false
   const ids=Object.keys(pack.entities)
   if(Object.keys(x.entities).length!==ids.length||ids.some(id=>{
     const e=x.entities[id],source=pack.entities[id]

@@ -17,3 +17,9 @@ it('renders a discovery and pickup as prose without changing the state',()=>{
  expect(narrativeMessages(p,r.state,t,q)).toEqual(['Guardas Pico en la mochila.'])
  expect(q.state.entities.pico?.location).toBe('@player')
 })
+it('keeps character motivation through movement and validates it against the campaign',()=>{
+ const s=createState(p,{...fresh().player,purpose:'rescue'})
+ expect(view(p,step(p,s,{verb:'move',target:'boca'}).state).player.purpose).toBe('rescue')
+ expect(()=>createState(p,{...s.player,purpose:'unknown'})).toThrow()
+ expect(createState(p,fresh().player).player.purpose).toBeUndefined()
+})

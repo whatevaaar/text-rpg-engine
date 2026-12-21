@@ -6,6 +6,7 @@ const PLAYER = '@player'
 export function createState(pack:Package, player:Profile,seed=1831565813,deathMode:DeathMode='permadeath'):State {
   if (!pack.locations[pack.start]) throw Error('Zona inicial inexistente')
   if (!player.name.trim() || [player.strength,player.dexterity,player.will].some(v=>!Number.isInteger(v)||v<3||v>18)) throw Error('Personaje inválido')
+  if(player.purpose&&!pack.adventure?.purposes?.some(p=>p.id===player.purpose))throw Error('Motivación inválida')
   const hp=pack.adventure?rollDie(seed,6):null
   const state:State={schemaVersion:1,campaignId:pack.id,campaignVersion:pack.version,player:{...player},location:pack.start,visited:[pack.start],entities:structuredClone(pack.entities),clock:0,knownFacts:[],queue:[],nextSequence:0,rngState:hp?.nextRng??((seed>>>0)||1),attempts:[],...(hp?{journey:{vitals:{hp:hp.value,maxHp:hp.value,strength:player.strength,scars:0},flags:{},pending:[],ending:'playing' as const,deathMode,setbacks:0}}:{})}
   state.paths=observedPaths(pack,state);state.factSources={}

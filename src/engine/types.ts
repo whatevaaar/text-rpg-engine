@@ -16,7 +16,7 @@ export type Entity = {
   light?: boolean; on?: boolean; hidden?: boolean; text?: string; reveal?: Id[];
   unlockFact?: string; trigger?: { delay: number; target: Id; field: 'open' | 'on'; value: boolean }; npc?:Npc;
 }
-export type Profile = {name: string; strength: number; dexterity: number; will: number}
+export type Profile = {name: string; strength: number; dexterity: number; will: number; purpose?:Id}
 export type DeathMode = 'permadeath'|'setback'
 export type Vitals = {hp:number;maxHp:number;strength:number;scars:number}
 export type Condition =
@@ -37,7 +37,7 @@ export type Interaction = {
   effects:Effect[]; message:string; time:number; loud?:boolean; blocked?:string; offer?:boolean;
 }
 export type Adventure = {
-  intro:string; objective:string; system:'cairn'; inventoryLimit:number; relic:Id; returnTo:Id;
+  intro:string; objective:string; purposes?:{id:Id;label:string;motivation:string}[]; system:'cairn'; inventoryLimit:number; relic:Id; returnTo:Id;
   companion?:Id; restorationFlag?:Id; source:{title:string;author:string;url:string;license:string}; interactions:Interaction[];
 }
 export type Package = { id: Id; version: number; name: string; start: Id; locations: Record<Id, Location>; entities: Record<Id, Entity>; adventure?:Adventure }
