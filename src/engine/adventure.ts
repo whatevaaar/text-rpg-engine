@@ -223,8 +223,6 @@ export function adventureStep(pack:Package,original:State,intent:Intent,rules:Ri
       messages.push(ops.illuminated(pack,state)?e.name+' te ataca.':'Recibes una acometida en la oscuridad.')
       hurt(roll(defending?4:n.damage))
     }
-    if(!defeated&&moved){const description=ops.view(pack,state).location.description;if(description)messages.push(description)}
-    if(!defeated&&moved&&pack.locations[state.location]!.warning)messages.push(pack.locations[state.location]!.warning!)
   }
   return {accepted:true,state,events,messages,timeCost:cost}
 }
