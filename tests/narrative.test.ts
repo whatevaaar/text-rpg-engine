@@ -23,3 +23,22 @@ it('keeps character motivation through movement and validates it against the cam
  expect(()=>createState(p,{...s.player,purpose:'unknown'})).toThrow()
  expect(createState(p,fresh().player).player.purpose).toBeUndefined()
 })
+it('Rusal acknowledges actual restoration and does not repeat the old request',()=>{
+ const s=fresh();s.location='pozo';s.visited.push('pozo');s.entities.antorcha!.on=true
+ const i={verb:'talk',target:'rusal'} as const
+ const before=step(p,s,i)
+ expect(before.messages.join()).toContain('interrumpió')
+ before.state.journey!.flags['agua-restaurada']=true
+ const after=step(p,before.state,i)
+ expect(after.messages.join()).toContain('ha vuelto')
+ expect(after.state.knownFacts).toContain('El agua vuelve a las raíces.')
+ const topic=step(p,after.state,{verb:'ask',target:'rusal',topic:'agua'})
+ expect(topic.messages.join()).toContain('vuelve a llegar')
+})
+it('Jhel no longer claims possession after transferring the relic',()=>{
+ const s=fresh();s.location='refugio';s.visited.push('refugio');s.entities.antorcha!.on=true
+ s.entities.reliquia!.location='@player'
+ const r=step(p,s,{verb:'ask',target:'jhel',topic:'reliquia'})
+ expect(r.messages.join()).toContain('ya no guarda')
+ expect(r.state.knownFacts).not.toContain('Jhel-Fries conserva la reliquia.')
+})

@@ -58,8 +58,8 @@ export function loadSession(packs:readonly Package[],storage:Pick<Storage,'getIt
     // for old saves when new aliases or dialogue topics are added.
     for(const [id,entity] of Object.entries(x.entities)){
       const template=pack.entities[id]!
-      entity.aliases=[...template.aliases]
-      if(entity.npc&&template.npc){entity.npc.topics=template.npc.topics?structuredClone(template.npc.topics):undefined}
+      entity.aliases=[...template.aliases];entity.description=template.description;entity.inspectFact=template.inspectFact;entity.inspectVariants=template.inspectVariants;entity.text=template.text;entity.unlockFact=template.unlockFact
+      if(entity.npc&&template.npc){entity.npc.topics=template.npc.topics?structuredClone(template.npc.topics):undefined;entity.npc.talk=template.npc.talk;entity.npc.talkVariants=template.npc.talkVariants;entity.npc.fact=template.npc.fact;entity.npc.refuse=template.npc.refuse}
     }
     const entries=Array.isArray(payload.entries)?payload.entries.filter((e:Entry)=>object(e)&&['system','command','error'].includes(e.kind)&&typeof e.text==='string').slice(-300):[]
     return {state:x,entries}

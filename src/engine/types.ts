@@ -3,15 +3,16 @@ export type Verb = 'ask' | 'stay' | 'guard' | 'distract' | 'inventory' | 'look' 
 export type Intent = { verb: Verb; target?: Id; instrument?: Id; topic?:Id }
 export type SceneVariant={text:string;when:{flag:Id}|{open:Id}|{absent:Id}|{following:Id}}
 export type Location = { id: Id; name: string; aliases: string[]; lit: boolean; description?:string; variants?:SceneVariant[]; warning?:string; safe?:boolean; gas?:boolean; exits: { to: Id; door?: Id; direction?: string; tactile?:boolean; hiddenUntil?:Id }[] }
-export type DialogueTopic={id:Id;label:string;aliases:string[];text:string;fact?:string}
+export type DialogueVariant={when:{flag:Id}|{giftAway:true};text:string;fact?:string}
+export type DialogueTopic={id:Id;label:string;aliases:string[];text:string;fact?:string;variants?:DialogueVariant[]}
 export type Npc = {
   hp:number; strength:number; dexterity:number; will:number; damage:number; armor?:number;
   behavior:'hostile'|'cautious'|'passive'; asleep?:boolean; alerted?:boolean; following?:boolean; defeated?:boolean;
-  waiting?:boolean; guarding?:boolean; distracted?:boolean; topics?:DialogueTopic[]; patrol?:Id[]; talk?:string; fact?:string; trustFlag?:Id; gift?:Id; refuse?:string;
+  waiting?:boolean; guarding?:boolean; distracted?:boolean; topics?:DialogueTopic[]; patrol?:Id[]; talk?:string; talkVariants?:DialogueVariant[]; fact?:string; trustFlag?:Id; gift?:Id; refuse?:string;
 }
 export type Entity = {
   id: Id; name: string; aliases: string[]; location: Id;
-  description?:string; inspectFact?:string; tactile?:boolean; tags?:string[]; weapon?:number; armor?:number; charges?:number; consumable?:boolean;
+  description?:string; inspectFact?:string; inspectVariants?:{flag:Id;text:string;fact?:string}[]; tactile?:boolean; tags?:string[]; weapon?:number; armor?:number; charges?:number; consumable?:boolean;
   portable?: boolean; forceable?:boolean; diggable?:boolean; container?: boolean; open?: boolean; locked?: boolean; key?: Id;
   light?: boolean; on?: boolean; hidden?: boolean; text?: string; reveal?: Id[];
   unlockFact?: string; trigger?: { delay: number; target: Id; field: 'open' | 'on'; value: boolean }; npc?:Npc;

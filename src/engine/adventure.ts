@@ -1,5 +1,5 @@
 import {damage,rollDie,type RiskRules} from './rules'
-import type {Condition,Effect,Entity,GameEvent,Id,Intent,Npc,Package,PlayerView,Result,State,Vitals} from './types'
+import type {DialogueVariant,Condition,Effect,Entity,GameEvent,Id,Intent,Npc,Package,PlayerView,Result,State,Vitals} from './types'
 type Ops={
   baseStep:(pack:Package,state:State,intent:Intent,rules:RiskRules)=>Result;
   view:(pack:Package,state:State)=>PlayerView;
@@ -20,6 +20,7 @@ export function adventureStep(pack:Package,original:State,intent:Intent,rules:Ri
   const target=intent.target?state.entities[intent.target]:undefined
   const tool=intent.instrument?state.entities[intent.instrument]:undefined
   const held=(e:Entity|undefined)=>!!e&&ops.carried(state,e)&&ops.accessible(state,e)
+  const dialogue=(variants:DialogueVariant[]|undefined)=>variants?.find(v=>'flag' in v.when?!!state.journey?.flags[v.when.flag]:!!target?.npc?.gift&&state.entities[target.npc.gift]?.location!==target.id)
   const shown=!!target&&!!v.entities[target.id]
   const living=(e:Entity)=>!!e.npc&&!e.npc.defeated
   const hostiles=()=>Object.values(state.entities).filter(e=>e.location===state.location&&living(e)&&e.npc?.behavior==='hostile'&&!e.npc.asleep)
@@ -119,15 +120,16 @@ export function adventureStep(pack:Package,original:State,intent:Intent,rules:Ri
         if(!n||n.defeated||n.behavior==='hostile')return stop('No parece dispuesto a conversar.')
         if(!n.talk)return stop('No responde con palabras.')
         cost=n.trustFlag&&!j().flags[n.trustFlag]?1:0
-        if(n.trustFlag)flag(n.trustFlag,true);if(n.fact)fact(n.fact,'conversation');messages.push(n.talk);break
+        if(n.trustFlag)flag(n.trustFlag,true);const reply=dialogue(pack.entities[id]?.npc?.talkVariants);const detail=reply?reply.fact:n.fact;if(detail)fact(detail,'conversation');messages.push(reply?.text??n.talk);break
       case 'ask':{
         if(!n||n.defeated||n.behavior==='hostile')return stop('No parece dispuesto a conversar.')
         const topic=n.topics?.find(t=>t.id===intent.topic)
         if(!topic)return stop('No tiene respuesta para ese tema.')
         cost=n.trustFlag&&!j().flags[n.trustFlag]?1:0
         if(n.trustFlag)flag(n.trustFlag,true)
-        if(topic.fact)fact(topic.fact,'conversation')
-        messages.push(topic.text);break
+        const reply=dialogue(pack.entities[id]?.npc?.topics?.find(t=>t.id===topic.id)?.variants)
+        const detail=reply?reply.fact:topic.fact;if(detail)fact(detail,'conversation')
+        messages.push(reply?.text??topic.text);break
       }
       case 'stay':
       case 'guard':{
