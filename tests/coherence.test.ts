@@ -11,7 +11,7 @@ it.each(['fuego','musgo','murcielagos_techo','guano','losa'])('exposes authored 
 })
 it('wrong tool does not claim the dam has opened',()=>{
  const s=fresh();s.location='guarida';s.entities.antorcha!.on=true;s.entities.pico!.hidden=false;s.entities.pico!.location='@player'
- const r=step(p,s,{verb:'use',target:'presa',instrument:'pico'})
+ const r=step(p,s,{verb:'use',target:'presa',instrument:'daga'})
  expect(r.accepted).toBe(false);expect(r.messages.join()).toContain('instrumento');expect(r.state.entities.presa!.open).toBe(false);expect(r.timeCost).toBe(0)
 })
 it('waiting companion is present in narration, not only the panel',()=>{

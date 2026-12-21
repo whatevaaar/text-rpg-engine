@@ -1,3 +1,4 @@
+import {canExcavate,canThrow} from './materials'
 import type {Affordance,Intent,Package,PlayerView,State,Verb} from './types'
 
 // Structural and perceivable affordances only. Never simulate a turn to populate
@@ -43,8 +44,8 @@ export function projectActions(pack:Package,state:State,v:PlayerView):Affordance
     if(owned&&e.consumable&&v.adventure)simple('eat','Comer')
     if(e.diggable&&!e.open&&v.adventure){
       const special=custom.filter(x=>x.verb==='dig')
-      if(!special.length||special.some(x=>!x.instrument&&!x.instrumentTag))simple('dig','Excavar a mano')
-      for(const tool of v.inventory.filter(x=>v.entities[x.id]?.tags?.includes('dig')))withTool('dig','Excavar con '+tool.name,tool.id,'excavar '+c.name+' con '+tool.name)
+      if((!special.length||special.some(x=>!x.instrument&&!x.instrumentTag))&&canExcavate(state.entities[c.id]!))simple('dig','Excavar a mano')
+      for(const tool of v.inventory.filter(x=>canExcavate(state.entities[c.id]!,state.entities[x.id])))withTool('dig','Excavar con '+tool.name,tool.id,'excavar '+c.name+' con '+tool.name)
     }
     if(n&&!n.defeated&&v.adventure){
       if(n.behavior!=='hostile'){
@@ -61,7 +62,7 @@ export function projectActions(pack:Package,state:State,v:PlayerView):Affordance
         if(state.entities[c.id]?.npc?.autonomous&&!v.adventure.threatened)for(const food of v.inventory.filter(x=>v.entities[x.id]?.consumable))withTool('give','Ofrecer '+food.name,food.id,'dar '+food.name+' a '+c.name)
         if(n.following){add('stay','Sugerir que espere','pedir espera a '+c.name,{target:c.id});add('guard','Sugerir que vigile','pedir vigilancia a '+c.name,{target:c.id})}
       }
-      if(n.behavior==='hostile'&&!n.asleep&&!n.distracted)for(const tool of v.inventory.filter(x=>{const item=v.entities[x.id]!;return item.portable&&!item.light&&!item.armor&&item.charges===undefined}))
+      if(n.behavior==='hostile'&&!n.asleep&&!n.distracted)for(const tool of v.inventory.filter(x=>{const item=v.entities[x.id]!;return canThrow(state.entities[x.id])}))
         withTool('distract','Distraer con '+tool.name,tool.id,'distraer '+c.name+' con '+tool.name)
       const weapons=v.inventory.filter(x=>v.entities[x.id]?.weapon)
       if(!weapons.length)simple('attack','Atacar',undefined,n.behavior!=='hostile')
