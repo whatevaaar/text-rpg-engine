@@ -1,6 +1,6 @@
 import type {Effect,Package,State} from '../engine/types'
 const KEY='text-rpg-engine:save:v1'
-export type Entry={kind:'system'|'command'|'error';text:string}
+export type Entry={kind:'system'|'command'|'error';text:string;scene?:{name:string;description:string}}
 export type Session={state:State;entries:Entry[]}
 const integer=(x:unknown,min=0,max=Number.MAX_SAFE_INTEGER):x is number=>typeof x==='number'&&Number.isSafeInteger(x)&&x>=min&&x<=max
 const object=(x:unknown):x is Record<string,unknown>=>!!x&&typeof x==='object'&&!Array.isArray(x)
@@ -53,12 +53,15 @@ export function loadSession(packs:readonly Package[],storage:Pick<Storage,'getIt
     const raw=storage.getItem(KEY);if(!raw)return null
     const payload=JSON.parse(raw),x=(payload?.state??payload) as State
     const pack=packs.find(p=>p.id===x?.campaignId)
-    if(!pack||!valid(pack,x))return null
+    if(!pack)return null
+    // Add only immutable scenery introduced in this release to compatible saves.
+    if(object(x.entities))for(const [id,e] of Object.entries(pack.entities))if(e.ambient&&!x.entities[id])x.entities[id]=structuredClone(e)
+    if(!valid(pack,x))return null
     // Authored language is package data, not mutable game progress. Refresh it
     // for old saves when new aliases or dialogue topics are added.
     for(const [id,entity] of Object.entries(x.entities)){
       const template=pack.entities[id]!
-      entity.aliases=[...template.aliases];entity.description=template.description;entity.inspectFact=template.inspectFact;entity.inspectVariants=template.inspectVariants;entity.text=template.text;entity.unlockFact=template.unlockFact
+      entity.ambient=template.ambient;entity.aliases=[...template.aliases];entity.description=template.description;entity.inspectFact=template.inspectFact;entity.inspectVariants=template.inspectVariants;entity.text=template.text;entity.unlockFact=template.unlockFact
       if(entity.npc&&template.npc){entity.npc.topics=template.npc.topics?structuredClone(template.npc.topics):undefined;entity.npc.talk=template.npc.talk;entity.npc.talkVariants=template.npc.talkVariants;entity.npc.fact=template.npc.fact;entity.npc.refuse=template.npc.refuse}
     }
     const entries=Array.isArray(payload.entries)?payload.entries.filter((e:Entry)=>object(e)&&['system','command','error'].includes(e.kind)&&typeof e.text==='string').slice(-300):[]

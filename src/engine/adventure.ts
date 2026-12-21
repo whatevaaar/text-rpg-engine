@@ -80,9 +80,10 @@ export function adventureStep(pack:Package,original:State,intent:Intent,rules:Ri
     state=r.state;events.push(...r.events);messages.push(...r.messages);cost=r.timeCost;baseTime=true;return null
   }
   const custom=shown?a.interactions.filter(r=>r.verb===intent.verb&&r.target===target?.id):[]
-  const matched=custom.find(r=>(!r.instrument&&!r.instrumentTag&&!intent.instrument || held(tool)&&(!r.instrument||r.instrument===tool?.id)&&(!r.instrumentTag||tool?.tags?.includes(r.instrumentTag)))&&(r.conditions??[]).every(meets))
+  const compatible=custom.filter(r=>!r.instrument&&!r.instrumentTag&&!intent.instrument || held(tool)&&(!r.instrument||r.instrument===tool?.id)&&(!r.instrumentTag||tool?.tags?.includes(r.instrumentTag)))
+  const matched=compatible.find(r=>(r.conditions??[]).every(meets))
   if(matched){cost=matched.time;loud=!!matched.loud;for(const e of matched.effects)effect(e);messages.push(matched.message)}
-  else if(custom.length)return stop(custom[0]!.blocked??'No puedes realizar esa interacción.')
+  else if(custom.length)return stop(compatible.length?compatible[0]!.blocked??'No puedes realizar esa interacción.':'Ese instrumento no sirve para esta acción.')
   else if(intent.verb==='finish'){
     if(!v.adventure?.canFinish||hostiles().length)return stop('Debes volver al campamento con la reliquia y estar a salvo.')
     emit({type:'ending',ending:'won'});messages.push('Expedición completada. Reliquia recuperada.',v.adventure.rescued?'Rescate completado.':'Rescate no completado.',v.adventure.restored?'Equilibrio de las cuevas restaurado.':'Equilibrio de las cuevas no restaurado.')

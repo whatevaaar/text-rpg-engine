@@ -48,10 +48,10 @@ function CharacterInfo({current,pack}:{current:PlayerView;pack:Package}){
     <div className="stat-list">{attributes.map(([key,name])=><div key={key}><span>{name}</span><strong>{key==='strength'&&a?a.vitals.strength:current.player[key]}{key==='strength'&&a&&a.vitals.strength!==current.player.strength?<small>/{current.player.strength}</small>:null}</strong></div>)}
     {a&&<><div><span>Cicatrices</span><strong>{a.vitals.scars}</strong></div><div><span>Retiradas</span><strong>{a.setbacks}</strong></div></>}</div></>
 }
-function Objectives({current}:{current:PlayerView}){
+function Objectives({current,pack}:{current:PlayerView;pack:Package}){
   const a=current.adventure
   if(!a)return null
-  return <div className="objectives"><h3>Encargo</h3><p>{a.objective}</p>{a.hasRelic&&<p className="journal-note">La reliquia está en tu mochila.</p>}{a.rescued&&<p className="journal-note">La superviviente está a salvo.</p>}{a.restored&&<p className="journal-note">El agua volvió a las raíces.</p>}{!!current.inquiries?.filter(q=>!q.resolved).length&&<><h3>Preguntas abiertas</h3><ul className="inquiries">{current.inquiries.filter(q=>!q.resolved).map(q=><li key={q.id}>{q.question}</li>)}</ul></>}</div>
+  return <div className="objectives"><h3>Encargo</h3><p>{a.objective}</p>{pack.adventure?.purposes?.find(p=>p.id===current.player.purpose)&&<><h3>Mi propósito</h3><p>{pack.adventure.purposes.find(p=>p.id===current.player.purpose)?.motivation}</p></>}{a.hasRelic&&<p className="journal-note">La reliquia está en tu mochila.</p>}{a.rescued&&<p className="journal-note">La superviviente está a salvo.</p>}{a.restored&&<p className="journal-note">El agua volvió a las raíces.</p>}{!!current.inquiries?.filter(q=>!q.resolved).length&&<><h3>Preguntas abiertas</h3><ul className="inquiries">{current.inquiries.filter(q=>!q.resolved).map(q=><li key={q.id}>{q.question}</li>)}</ul></>}</div>
 }
 function ExpeditionEnding({current,pack}:{current:PlayerView;pack:Package}){
   const a=current.adventure!
@@ -116,7 +116,8 @@ export default function App(){
   function execute(intent:Intent,label:string){
     if(!game||finished)return
     const result=step(pack,game,intent)
-    setEntries(old=>[...old,{kind:'command' as const,text:label},...narrativeMessages(pack,game,intent,result).map(text=>({kind:result.accepted?'system' as const:'error' as const,text}))].slice(-300))
+    const arrival=result.accepted&&result.state.location!==game.location?view(pack,result.state).location:undefined
+    setEntries(old=>[...old,{kind:'command' as const,text:label,...(arrival?{scene:{name:arrival.name,description:arrival.description??'Oscuridad.'}}:{})},...narrativeMessages(pack,game,intent,result).map(text=>({kind:result.accepted?'system' as const:'error' as const,text}))].slice(-300))
     if(result.accepted){setGame(result.state);if(intent.target&&current?.entities[intent.target])setReference(intent.target);if(result.state.location!==game.location){setSelection(undefined);setStealth(false)}}
     setClarifications([]);setCommand('');setHistoryIndex(-1);setMobileOpen(false)
     if(window.matchMedia('(max-width:700px)').matches){setSelection(undefined);if(document.activeElement?.closest('#world-tools'))sceneRef.current?.focus({preventScroll:true})}
@@ -165,14 +166,14 @@ export default function App(){
   const enemies=current.visible.filter(c=>current.entities[c.id]?.npc?.behavior==='hostile'&&!current.entities[c.id]?.npc?.defeated)
   const goSection=(key:Section)=>{setSelection(undefined);setSection(key);setMobileOpen(open=>key===section?!open:true)}
   const attribution=pack.adventure?<><a href={pack.adventure.source.url} target="_blank" rel="noreferrer">{pack.adventure.source.title}</a> · {pack.adventure.source.author} · {pack.adventure.source.license} · Adaptación reducida</>:'Umbral · Laboratorio técnico'
-  const renderEntry=(e:Entry,i:number)=><div className={'entry '+e.kind} key={i}>{e.kind==='command'&&<span className="prompt-sign" aria-hidden="true">›</span>}{e.text}</div>
+  const renderEntry=(e:Entry,i:number,archive=false)=><div className={'entry '+e.kind} key={i}>{e.kind==='command'&&<span className="prompt-sign" aria-hidden="true">›</span>}{e.text}{archive&&e.scene&&<p className="archive-scene">{e.scene.name} — {e.scene.description}</p>}</div>
   return <div className="shell play-shell"><Header/><main className="game">
     <section className="main panel">
       <div className="scene-scroll" ref={sceneRef} tabIndex={-1}>
         <div className="location-title"><div><p className="eyebrow">{pack.name}</p><h1>{current.location.name}</h1></div><div className="clock"><span>INTERVALO</span><strong>{String(current.clock).padStart(2,'0')}</strong></div></div>
         <div className="zone-status"><span className={'status-dot '+(!current.location.lit?'dim':'')}/>{current.location.lit?'Iluminada':'Oscuridad'}{current.adventure&&<><span className="sep">·</span><span>Protección <strong>{current.adventure.vitals.hp}/{current.adventure.vitals.maxHp}</strong></span><span className="sep">·</span><span>Fuerza <strong>{current.adventure.vitals.strength}/{current.player.strength}</strong></span></>}</div>
         <div className="transcript" role="log" aria-label="Resultado de la última acción" aria-live="polite" aria-atomic="true">
-          {latest.length>1&&<div className="action-result" data-testid="action-result">{latest.map(renderEntry)}</div>}
+          {latest.length>1&&<div className="action-result" data-testid="action-result">{latest.map((e,i)=>renderEntry(e,i))}</div>}
         </div>
         {finished&&current.adventure?<ExpeditionEnding current={current} pack={pack}/>:<div className="present-scene">
           {lastCommand<0&&<><p className="mission-intro">{pack.adventure?.intro??'Banco de pruebas de interacción.'}</p>{pack.adventure?.purposes?.find(p=>p.id===current.player.purpose)&&<p className="mission-purpose">{current.player.name}. {pack.adventure.purposes.find(p=>p.id===current.player.purpose)?.motivation}</p>}<p className="onboarding">Toca un objeto de tu entorno o escribe una acción. Mirar y consultar la mochila no consumen tiempo.</p></>}
@@ -186,7 +187,7 @@ export default function App(){
           {current.visible.length>0&&<><h3>A tu alrededor</h3><div className="nearby-actions">{current.visible.map(c=><button className="nearby-object" key={c.id} onClick={()=>{setSection('environment');setSelection(c.id);setReference(c.id);setMobileOpen(true)}}>{c.name}<span aria-hidden="true"> ›</span></button>)}</div></>}
           {current.exits.length>0&&<><div className="section-title"><h3>Salidas</h3>{current.adventure&&<button className="sneak" aria-pressed={stealth} onClick={()=>setStealth(v=>!v)}>{stealth?'Sigilo activo':'Ir con sigilo'}</button>}</div><div className="nearby-actions">{current.exits.map(c=><button className="nearby-exit" key={c.id} disabled={!!exitReason(c.id)} title={exitReason(c.id)} onClick={()=>execute({verb:stealth?'sneak':'move',target:c.id},(stealth?'Escabullirse a ':'Ir a ')+c.name)}>{c.name}{exitReason(c.id)&&<small className="action-reason">{exitReason(c.id)}</small>}<span aria-hidden="true"> →</span></button>)}</div></>}
         </div>}
-        {past.length>0&&<details className="history"><summary>Historial de la expedición</summary><div className="history-entries">{past.map(renderEntry)}</div></details>}
+        {past.length>0&&<details className="history"><summary>Historial de la expedición</summary><div className="history-entries">{past.map((e,i)=>renderEntry(e,i,true))}</div></details>}
       </div>
       <div className="action-dock">
       {finished?<button className="primary" onClick={reset}>Nueva partida <span>→</span></button>:<>
@@ -211,7 +212,7 @@ export default function App(){
       </>:section==='inventory'?<>
         <h3>Objetos <small>{current.adventure?current.inventory.length+'/'+current.adventure.inventoryLimit:''}</small></h3>{current.inventory.length?current.inventory.map(object):<p className="muted">Vacío.</p>}
       </>:section==='map'?<><h3>Conexiones conocidas</h3><KnownMap current={current}/></>:section==='character'?<><CharacterInfo current={current} pack={pack}/><p className="muted">{saveStatus==='ok'?'Guardada en este navegador':'No se pudo guardar'}</p><button className="quiet" onClick={reset}>Nueva partida</button></>:<>
-        <Objectives current={current}/><h3>Mis hallazgos</h3>{current.evidence.length?current.evidence.map(f=><div key={f.text} className="evidence"><small>{f.source?[f.source.kind==='conversation'?'Conversación':f.source.kind==='discovery'?'Hallazgo':'Observación',f.source.subject,f.source.location].filter(Boolean).join(' · '):'Origen no registrado'}</small><p>{f.text}</p></div>):<p className="muted">Todavía no hay evidencias registradas.</p>}<p className="credits muted">{attribution}</p>
+        <Objectives current={current} pack={pack}/><h3>Mis hallazgos</h3>{current.evidence.length?current.evidence.map(f=><div key={f.text} className="evidence"><small>{f.source?[f.source.kind==='conversation'?'Conversación':f.source.kind==='discovery'?'Hallazgo':'Observación',f.source.subject,f.source.location].filter(Boolean).join(' · '):'Origen no registrado'}</small><p>{f.label??f.text}</p></div>):<p className="muted">Todavía no hay evidencias registradas.</p>}<p className="credits muted">{attribution}</p>
       </>}
       </div>
     </aside>

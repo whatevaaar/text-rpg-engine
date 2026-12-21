@@ -17,6 +17,7 @@ export const bloodOlms:Package={
   id:'cairn-blood-olms-slice',version:1,name:'Rise of the Blood Olms',start:'campamento',
   adventure:{
     intro:'La Orden de los Nueve busca a una expedición desaparecida en las cuevas del río Silversilk. Debes recuperar una reliquia capaz de moldear el barro y auxiliar a los supervivientes.',
+    evidenceLabels:{'Jhel-Fries conserva la reliquia.':'Jhel-Fries tenía la reliquia cuando hablaron.'},
     objective:'Recupera la reliquia y vuelve al campamento.',
     purposes:[{id:'rescue',label:'Encontrar a los desaparecidos',motivation:'Tu prioridad es saber qué ocurrió con la expedición y sacar a quienes sigan vivos.'},{id:'relic',label:'Recuperar la reliquia',motivation:'Has venido por la reliquia de barro que busca la Orden de los Nueve.'},{id:'investigate',label:'Comprender las cuevas',motivation:'Quieres entender qué ocurrió bajo el río Silversilk.'}],
     epilogue:{lost:'La expedición termina aquí. La Orden no recibirá la reliquia de tus manos.',restored:'El agua vuelve a alimentar las raíces del árbol.',unrestored:'El suministro de agua sigue interrumpido.'},
@@ -44,6 +45,11 @@ export const bloodOlms:Package={
     guarida:{id:'guarida',name:'Guarida',aliases:['guarida','presa'],lit:false,description:'Restos de animales y una presa de barro que retiene el agua.',variants:[{when:{flag:'agua-restaurada'},text:'El agua vuelve a correr por la presa abierta.'},{when:{open:'presa'},text:'La presa de barro ha cedido. El agua empieza a abrirse paso.'}],exits:[{to:'atrio',direction:'arriba'}]}
   },
   entities:{
+    fuego:{id:'fuego',name:'Fuego apagado',aliases:['fuego','fogata','hoguera'],location:'campamento',ambient:true,description:'El fuego está apagado.'},
+    musgo:{id:'musgo',name:'Musgo azul',aliases:['musgo'],location:'boca',ambient:true,description:'Musgo azul entre el barro y la vegetación del río.'},
+    murcielagos_techo:{id:'murcielagos_techo',name:'Murciélagos',aliases:['murcielagos'],location:'murcielagos',ambient:true,description:'Murciélagos en el techo.'},
+    guano:{id:'guano',name:'Guano',aliases:['guano'],location:'murcielagos',ambient:true,description:'Guano bajo los murciélagos.'},
+    losa:{id:'losa',name:'Losa de piedra',aliases:['losa'],location:'pozo',ambient:true,description:'La losa cubre parte del pozo seco.'},
     antorcha:{id:'antorcha',name:'Antorcha',aliases:['antorcha','luz'],location:'@player',portable:true,light:true,on:false},
     daga:{id:'daga',name:'Daga',aliases:['daga','cuchillo','arma'],location:'@player',portable:true,weapon:6},
     jubon:{id:'jubon',name:'Jubón protector',aliases:['jubon','armadura','proteccion'],location:'@player',portable:true,armor:1},
