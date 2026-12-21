@@ -1,5 +1,6 @@
+import {canExcavate,excavation,canThrow,ignitableVapor} from './materials'
 import {damage,rollDie,type RiskRules} from './rules'
-import type {DialogueVariant,Condition,Effect,Entity,GameEvent,Id,Intent,Npc,Package,PlayerView,Result,State,Vitals} from './types'
+import type {CompanionMind,DialogueVariant,Condition,Effect,Entity,GameEvent,Id,Intent,Npc,Package,PlayerView,Result,State,Vitals} from './types'
 type Ops={
   baseStep:(pack:Package,state:State,intent:Intent,rules:RiskRules)=>Result;
   view:(pack:Package,state:State)=>PlayerView;
@@ -22,6 +23,10 @@ export function adventureStep(pack:Package,original:State,intent:Intent,rules:Ri
   const held=(e:Entity|undefined)=>!!e&&ops.carried(state,e)&&ops.accessible(state,e)
   const dialogue=(variants:DialogueVariant[]|undefined)=>variants?.find(v=>'flag' in v.when?!!state.journey?.flags[v.when.flag]:!!target?.npc?.gift&&state.entities[target.npc.gift]?.location!==target.id)
   const shown=!!target&&!!v.entities[target.id]
+  // Context-free tool semantics resolve to the same intent as explicitly excavating.
+  // Authored exceptions (e.g. relic charges) retain priority.
+  if(shown&&target&&intent.verb==='use'&&held(tool)&&tool&&canExcavate(target,tool)&&!a.interactions.some(r=>r.verb==='use'&&r.target===target.id&&(r.instrument===tool.id||!!r.instrumentTag&&tool.tags?.includes(r.instrumentTag))))intent={...intent,verb:'dig'}
+  if(shown&&target&&intent.verb==='force'&&target.diggable&&!intent.instrument)intent={...intent,verb:'dig'}
   const living=(e:Entity)=>!!e.npc&&!e.npc.defeated
   const hostiles=()=>Object.values(state.entities).filter(e=>e.location===state.location&&living(e)&&e.npc?.behavior==='hostile'&&!e.npc.asleep)
   const initialLocation=state.location
@@ -32,6 +37,8 @@ export function adventureStep(pack:Package,original:State,intent:Intent,rules:Ri
   const prop=(id:Id,field:'open'|'locked'|'on'|'hidden',value:boolean)=>emit({type:'property',id,field,value})
   const relocate=(id:Id,to:Id)=>emit({type:'relocate',id,from:state.entities[id]!.location,to})
   const npc=(id:Id,patch:Partial<Npc>)=>emit({type:'npc',id,patch})
+  const mind=(e:Entity):CompanionMind=>e.npc?.mind??{trust:0,fear:0,knownRooms:[e.location],warned:[],helped:false,refusals:0}
+  const remember=(e:Entity,patch:Partial<CompanionMind>)=>{if(e.npc?.autonomous)npc(e.id,{mind:{...mind(e),...patch}})}
   const vitals=(patch:Partial<Vitals>)=>emit({type:'vitals',vitals:{...j().vitals,...patch}})
   const roll=(die:number)=>{const r=rollDie(state.rngState,die);emit({type:'roll',die,value:r.value,nextRng:r.nextRng});return r.value}
   const saving=(attribute:number)=>{const r=rules.risk(state.rngState,attribute);emit({type:'roll',die:20,value:r.roll,nextRng:r.nextRng});return r.success}
@@ -80,9 +87,19 @@ export function adventureStep(pack:Package,original:State,intent:Intent,rules:Ri
     state=r.state;events.push(...r.events);messages.push(...r.messages);cost=r.timeCost;baseTime=true;return null
   }
   const custom=shown?a.interactions.filter(r=>r.verb===intent.verb&&r.target===target?.id):[]
-  const matched=custom.find(r=>(!r.instrument&&!r.instrumentTag&&!intent.instrument || held(tool)&&(!r.instrument||r.instrument===tool?.id)&&(!r.instrumentTag||tool?.tags?.includes(r.instrumentTag)))&&(r.conditions??[]).every(meets))
+  const compatible=custom.filter(r=>!r.instrument&&!r.instrumentTag&&!intent.instrument || held(tool)&&(r.verb!=='dig'||!!target&&canExcavate(target,tool))&&(!r.instrument||r.instrument===tool?.id)&&(!r.instrumentTag||tool?.tags?.includes(r.instrumentTag)))
+  const matched=compatible.find(r=>(r.conditions??[]).every(meets))
   if(matched){cost=matched.time;loud=!!matched.loud;for(const e of matched.effects)effect(e);messages.push(matched.message)}
-  else if(custom.length)return stop(custom[0]!.blocked??'No puedes realizar esa interacción.')
+  else if(custom.length)return stop(compatible.length?compatible[0]!.blocked??'No puedes realizar esa interacción.':'Ese instrumento no sirve para esta acción.')
+  else if(intent.verb==='deduce'){
+    const ids=intent.evidence??[]
+    if(ids.length!==2||new Set(ids).size!==2||ids.some(id=>!a.evidenceCatalog?.some(e=>e.id===id&&state.knownFacts.includes(e.fact))))return stop('Selecciona dos evidencias que hayas descubierto.')
+    const rule=a.deductions?.find(d=>d.requires.length===ids.length&&d.requires.every(id=>ids.includes(id)))
+    if(!rule)return stop('Las pistas aún no permiten establecer una relación firme.')
+    if(state.knownFacts.includes(rule.conclusion))return stop('Ya habías llegado a esa conclusión.')
+    emit({type:'fact',fact:rule.conclusion,source:{location:state.location,kind:'deduction'}})
+    messages.push(rule.conclusion)
+  }
   else if(intent.verb==='finish'){
     if(!v.adventure?.canFinish||hostiles().length)return stop('Debes volver al campamento con la reliquia y estar a salvo.')
     emit({type:'ending',ending:'won'});messages.push('Expedición completada. Reliquia recuperada.',v.adventure.rescued?'Rescate completado.':'Rescate no completado.',v.adventure.restored?'Equilibrio de las cuevas restaurado.':'Equilibrio de las cuevas no restaurado.')
@@ -95,9 +112,9 @@ export function adventureStep(pack:Package,original:State,intent:Intent,rules:Ri
       const r=base({verb:'move',target:exit.to});if(r)return r
       moved=true;loud=intent.verb!=='sneak'
       for(const e of Object.values(state.entities))if(e.npc?.following&&!e.npc.defeated&&e.location===initialLocation){
-        if(pack.locations[exit.to]!.gas||Object.values(state.entities).some(other=>other.location===exit.to&&living(other)&&other.npc?.behavior==='hostile')){
-          npc(e.id,{following:false,waiting:true,guarding:false});messages.push(e.name+' se niega a cruzar un acceso peligroso y se queda atrás.')
-        }else {relocate(e.id,exit.to);messages.push(e.name+' te acompaña.')}
+        if(ignitableVapor(pack.locations[exit.to]!)||Object.values(state.entities).some(other=>other.location===exit.to&&living(other)&&other.npc?.behavior==='hostile')){
+          remember(e,{fear:Math.min(4,mind(e).fear+1),refusals:mind(e).refusals+1});npc(e.id,{following:false,waiting:true,guarding:false});messages.push(e.name+' se niega a cruzar un acceso peligroso y se queda atrás.')
+        }else {remember(e,{knownRooms:[...new Set([...mind(e).knownRooms,exit.to])]});relocate(e.id,exit.to);messages.push(e.name+' te acompaña.')}
       }
       for(const e of Object.values(state.entities))if(e.location!==state.location&&(e.npc?.alerted||e.npc?.distracted))npc(e.id,{alerted:false,distracted:false})
     }
@@ -114,19 +131,19 @@ export function adventureStep(pack:Package,original:State,intent:Intent,rules:Ri
     switch(intent.verb){
       case 'dig':
         if(!target.diggable||target.open)return stop('No hay un obstáculo que excavar.')
-        if(intent.instrument&&(!held(tool)||!tool?.tags?.includes('dig')))return stop('Esa herramienta no sirve para excavar.')
-        prop(id,'open',true);prop(id,'locked',false);cost=tool?1:4;loud=!tool;messages.push('Retiras el obstáculo'+(tool?' con la herramienta.':' a mano.'));break
+        if((intent.instrument&&!held(tool))||!canExcavate(target,tool))return stop('Ese material requiere una herramienta de excavación compatible.')
+        prop(id,'open',true);prop(id,'locked',false);const effort=excavation(target,tool);cost=effort.time;loud=effort.loud;messages.push('Retiras el obstáculo'+(tool?' con la herramienta.':' a mano.'));break
       case 'talk':
         if(!n||n.defeated||n.behavior==='hostile')return stop('No parece dispuesto a conversar.')
         if(!n.talk)return stop('No responde con palabras.')
         cost=n.trustFlag&&!j().flags[n.trustFlag]?1:0
-        if(n.trustFlag)flag(n.trustFlag,true);const reply=dialogue(pack.entities[id]?.npc?.talkVariants);const detail=reply?reply.fact:n.fact;if(detail)fact(detail,'conversation');messages.push(reply?.text??n.talk);break
+        if(n.trustFlag){if(!j().flags[n.trustFlag])remember(target,{trust:Math.max(1,mind(target).trust)});flag(n.trustFlag,true)};const reply=dialogue(pack.entities[id]?.npc?.talkVariants);const detail=reply?reply.fact:n.fact;if(detail)fact(detail,'conversation');if(!reply)for(const known of pack.entities[id]?.npc?.talkFacts??[])fact(known,'conversation');messages.push(reply?.text??n.talk);break
       case 'ask':{
         if(!n||n.defeated||n.behavior==='hostile')return stop('No parece dispuesto a conversar.')
-        const topic=n.topics?.find(t=>t.id===intent.topic)
+        const topic=n.topics?.find(t=>t.id===intent.topic&&(t.requiresFact??[]).every(f=>state.knownFacts.includes(f)))
         if(!topic)return stop('No tiene respuesta para ese tema.')
         cost=n.trustFlag&&!j().flags[n.trustFlag]?1:0
-        if(n.trustFlag)flag(n.trustFlag,true)
+        if(n.trustFlag){if(!j().flags[n.trustFlag])remember(target,{trust:Math.max(1,mind(target).trust)});flag(n.trustFlag,true)}
         const reply=dialogue(pack.entities[id]?.npc?.topics?.find(t=>t.id===topic.id)?.variants)
         const detail=reply?reply.fact:topic.fact;if(detail)fact(detail,'conversation')
         messages.push(reply?.text??topic.text);break
@@ -134,13 +151,13 @@ export function adventureStep(pack:Package,original:State,intent:Intent,rules:Ri
       case 'stay':
       case 'guard':{
         if(!n||n.defeated||n.behavior!=='cautious'||!n.following)return stop('Solo puedes sugerírselo a quien te acompaña.')
-        if(hostiles().length||pack.locations[state.location]!.gas||n.hp<1)return stop(target.name+' se niega a quedarse en un lugar peligroso.')
+        if(hostiles().length||ignitableVapor(pack.locations[state.location]!)||n.hp<1)return stop(target.name+' se niega a quedarse en un lugar peligroso.')
         npc(id,{following:false,waiting:true,guarding:intent.verb==='guard'});cost=1
         messages.push(target.name+(intent.verb==='guard'?' acepta vigilar este lugar.':' acepta esperar aquí.'));break
       }
       case 'distract':{
         if(!n||n.defeated||n.behavior!=='hostile'||n.asleep||n.distracted)return stop('No hay un adversario al que distraer de esa manera.')
-        if(!held(tool)||!tool?.portable||tool.light||tool.armor||tool.charges!==undefined)return stop('Necesitas un objeto transportable que puedas lanzar.')
+        if(!held(tool)||!canThrow(tool)||!tool)return stop('Necesitas un objeto transportable que puedas lanzar.')
         relocate(tool.id,state.location);cost=1;loud=true
         messages.push('Lanzas '+tool.name+' para distraer a '+target.name+'.')
         if(saving(state.player.dexterity)){npc(id,{distracted:true,alerted:true});preempted.add(id);messages.push('La criatura desvía su atención. Puedes intentar retirarte.')}
@@ -154,15 +171,24 @@ export function adventureStep(pack:Package,original:State,intent:Intent,rules:Ri
         if(state.attempts.includes(key))return stop('Necesitas cambiar de estrategia. Prueba conversar.')
         const r=rules.risk(state.rngState,state.player.will)
         emit({type:'risk',roll:r.roll,threshold:state.player.will,nextRng:r.nextRng,key});cost=1
-        if(r.success){flag(n.trustFlag,true);messages.push(target.name+' acepta confiar en ti.')}
+        if(r.success){remember(target,{trust:Math.max(2,mind(target).trust)});flag(n.trustFlag,true);messages.push(target.name+' acepta confiar en ti.')}
         else messages.push(target.name+' no se deja convencer.')
         break
       }
       case 'invite':
         if(!n||n.defeated||n.behavior!=='cautious')return stop('No acepta acompañarte.')
         if(n.following)return stop('Ya te acompaña.')
-        if((n.trustFlag&&!j().flags[n.trustFlag])||hostiles().length||n.hp<1)return stop(n.refuse??'No confía en que sea seguro seguirte.')
+        if((n.trustFlag&&!j().flags[n.trustFlag])||hostiles().length||n.hp<1||(n.autonomous&&mind(target).fear>=4&&mind(target).trust<2&&!pack.locations[state.location]!.safe))return stop(n.refuse??'No confía en que sea seguro seguirte.')
         npc(id,{following:true,waiting:false,guarding:false});cost=1;messages.push(target.name+' acepta acompañarte.');break
+      case 'give':{
+        if(!n?.autonomous||n.defeated||n.behavior!=='cautious'||!held(tool)||!tool?.consumable)return stop('No acepta ese objeto.')
+        if(hostiles().length)return stop(target.name+' no puede detenerse ahora.')
+        relocate(tool.id,'@consumed');cost=1
+        remember(target,{trust:Math.min(3,mind(target).trust+1),fear:Math.max(0,mind(target).fear-2),helped:true})
+        const max=pack.entities[id]?.npc?.strength??n.strength
+        npc(id,{strength:Math.min(max,n.strength+1)})
+        messages.push(target.name+' acepta '+tool.name+'. Parece más tranquila.');break
+      }
       case 'request':
         if(!n||n.defeated||!n.gift||state.entities[n.gift]?.location!==id)return stop('No tiene un objeto que ofrecerte.')
         if(n.behavior==='hostile'||n.trustFlag&&!j().flags[n.trustFlag])return stop('Primero tendrás que ganarte su confianza.')
@@ -198,7 +224,7 @@ export function adventureStep(pack:Package,original:State,intent:Intent,rules:Ri
         messages.push('La corriente te arrastra contra la roca.');hurt(roll(6),true)
       }
     }
-    if(!defeated&&pack.locations[state.location]!.gas){
+    if(!defeated&&ignitableVapor(pack.locations[state.location]!)){
       const flames=Object.values(state.entities).filter(e=>e.light&&e.on&&ops.accessible(state,e))
       if(flames.length){for(const e of flames)prop(e.id,'on',false);messages.push('El gas se inflama y apaga la llama.');hurt(roll(6),true)}
     }
@@ -224,6 +250,20 @@ export function adventureStep(pack:Package,original:State,intent:Intent,rules:Ri
       if(guard){npc(guard.id,{guarding:false,waiting:true});messages.push(guard.name+' te advierte de la acometida desde su puesto.');hurt(roll(4));continue}
       messages.push(ops.illuminated(pack,state)?e.name+' te ataca.':'Recibes una acometida en la oscuridad.')
       hurt(roll(defending?4:n.damage))
+    }
+    // Companion policy uses only the current room and its own remembered route.
+    if(!defeated)for(const companion of Object.values(state.entities)){
+      const n=companion.npc;if(!n?.autonomous||!n.following||n.defeated||companion.location!==state.location||!hostiles().length)continue
+      const m=mind(companion),fear=Math.min(4,m.fear+1)
+      const warned=m.warned.includes(state.location)
+      remember(companion,{fear,warned:warned?m.warned:[...m.warned,state.location]})
+      if(!warned)messages.push(companion.name+' te advierte del peligro y busca una salida.')
+      if(fear>=3&&m.trust<2){
+        const exit=pack.locations[state.location]!.exits.find(x=>m.knownRooms.includes(x.to)&&pack.locations[x.to]?.safe&&(!x.door||state.entities[x.door]?.open)&&(!x.hiddenUntil||j().flags[x.hiddenUntil])&&!Object.values(state.entities).some(e=>e.location===x.to&&e.npc?.behavior==='hostile'&&!e.npc.defeated))
+        npc(companion.id,{following:false,waiting:true,guarding:false})
+        if(exit){relocate(companion.id,exit.to);messages.push(companion.name+' se retira a '+pack.locations[exit.to]!.name+'.')}
+        else messages.push(companion.name+' deja de seguirte y busca protección aquí.')
+      }
     }
   }
   return {accepted:true,state,events,messages,timeCost:cost}

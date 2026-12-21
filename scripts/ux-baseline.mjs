@@ -21,6 +21,8 @@ try{
     const run=async text=>{const input=page.getByLabel('Escribe una acción');await input.fill(text);await input.press('Enter')}
     await run('busca caja')
     assert.equal(await page.locator('.clock strong').innerText(),'00')
+    assert(!await page.locator('.right').isVisible(),'Tools should be closed on arrival')
+    assert.equal(await page.locator('.zone-status').innerText().then(s=>s.includes('Fuerza')),false)
     await run('abajo')
     assert.match(await page.locator('.zone-status').innerText(),/Oscuridad/)
     await run('encender antorcha')

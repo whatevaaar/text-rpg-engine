@@ -23,7 +23,7 @@ describe('Exploration memory',()=>{
   it('records the actual origin of facts without adding turns for observation',()=>{
     const s=go(fresh(),'examinar mantas')
     expect(s.clock).toBe(0)
-    expect(view(p,s).evidence[0]).toEqual({text:'La expedición tenía cuatro miembros.',source:{location:'Campamento',subject:'Mantas',kind:'observation'}})
+    expect(view(p,s).evidence[0]).toEqual({id:'mantas',title:'Las cuatro mantas',label:undefined,text:'La expedición tenía cuatro miembros.',source:{location:'Campamento',subject:'Mantas',kind:'observation'}})
     const t=go(s,'encender antorcha','abajo','este','apartar hongos','norte','hablar con rusal')
     expect(view(p,t).evidence.find(f=>f.source?.subject==='Rusal')?.source?.kind).toBe('conversation')
     const payload={getItem:()=>JSON.stringify({state:t,entries:[]})}

@@ -23,6 +23,7 @@ export function expeditionEpilogue(pack:Package,current:PlayerView):string[]{
   if(a.ending==='lost')return [pack.adventure?.epilogue?.lost??'La expedición termina aquí. No has podido completar el encargo.']
   const companion=pack.adventure?.companion?pack.entities[pack.adventure.companion]?.name:undefined
   const rescue=a.rescued?(companion?companion+' ha llegado contigo a salvo.':'La superviviente ha llegado contigo a salvo.'):a.companionKnown&&companion?'Vuelves sin '+companion+'. Su rescate quedó pendiente.':'Vuelves sin haber rescatado a los desaparecidos.'
+  const reflection=pack.adventure?.purposes?.find(p=>p.id===current.player.purpose)?.reflection
   const consequences=pack.adventure?.epilogue
-  return [current.player.name+' regresa al campamento con la reliquia.',rescue,...(consequences?[a.restored?consequences.restored:consequences.unrestored]:[])]
+  return [current.player.name+' regresa al campamento con la reliquia.',rescue,...(consequences?[a.restored?consequences.restored:consequences.unrestored]:[]),...(reflection&&current.purpose?[current.purpose.met?reflection.met:reflection.unmet]:[])]
 }
