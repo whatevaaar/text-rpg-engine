@@ -119,7 +119,7 @@ export default function App(){
     setEntries(old=>[...old,{kind:'command' as const,text:label},...narrativeMessages(pack,game,intent,result).map(text=>({kind:result.accepted?'system' as const:'error' as const,text}))].slice(-300))
     if(result.accepted){setGame(result.state);if(intent.target&&current?.entities[intent.target])setReference(intent.target);if(result.state.location!==game.location){setSelection(undefined);setStealth(false)}}
     setClarifications([]);setCommand('');setHistoryIndex(-1);setMobileOpen(false)
-    if(window.matchMedia('(max-width:700px)').matches){setSelection(undefined);if(document.activeElement?.closest('#world-tools'))requestAnimationFrame(()=>sceneRef.current?.focus({preventScroll:true}))}
+    if(window.matchMedia('(max-width:700px)').matches){setSelection(undefined);if(document.activeElement?.closest('#world-tools'))sceneRef.current?.focus({preventScroll:true})}
   }
   function submit(){
     if(!current||!command.trim()||finished)return

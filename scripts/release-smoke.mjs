@@ -60,6 +60,21 @@ async function photo(page,name){
  if(process.env.SCREENSHOT_DIR){await mkdir(process.env.SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:resolve(process.env.SCREENSHOT_DIR,name+'.png')})}
 }
 try{
+  // Closing a touch panel must never steal focus on the following hybrid input.
+  // Force the transition before the next paint to reproduce the former deferred focus race.
+  const focusPage=await create(390,'Foco')
+  await tool(focusPage,'Entorno')
+  await focusPage.locator('.right .object').filter({hasText:'Caja de herramientas'}).click()
+  await focusPage.getByTestId('object-context').getByRole('button',{name:'Buscar',exact:true}).evaluate(button=>{
+    button.focus()
+    button.click()
+    document.querySelector('#command').focus()
+  })
+  await focusPage.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))
+  assert(await focusPage.getByLabel('Escribe una acción').evaluate(input=>document.activeElement===input),'Closing a panel stole focus from the command field')
+  await cmd(focusPage,'tomar pico')
+  await focusPage.waitForFunction(()=>JSON.parse(localStorage.getItem('text-rpg-engine:save:v1')).state.clock===2)
+  await focusPage.close()
   const outcomes=[]
   for(const width of [390,1440])for(const mode of ['UI','comandos','híbrido']){
     const page=await create(width,'Prueba')
