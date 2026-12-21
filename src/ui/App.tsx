@@ -105,7 +105,7 @@ export default function App(){
   const ending=current?.adventure?.ending
   const finished=ending==='lost'||ending==='won'
   useEffect(()=>{sceneRef.current?.scrollTo({top:0,behavior:'instant'})},[entries])
-  useEffect(()=>{if(!mobileOpen)return;function dismiss(e:KeyboardEvent){if(e.key==='Escape'&&window.matchMedia('(max-width:700px)').matches){setMobileOpen(false);dockRef.current?.querySelector<HTMLButtonElement>('[aria-pressed=true]')?.focus()}}window.addEventListener('keydown',dismiss);return()=>window.removeEventListener('keydown',dismiss)},[mobileOpen])
+  useEffect(()=>{if(!mobileOpen)return;function dismiss(e:KeyboardEvent){if(e.key==='Escape'){setMobileOpen(false);dockRef.current?.querySelector<HTMLButtonElement>('[aria-pressed=true]')?.focus()}}window.addEventListener('keydown',dismiss);return()=>window.removeEventListener('keydown',dismiss)},[mobileOpen])
   useEffect(()=>{if(game){try{saveSession(game,entries);setSaveStatus('ok')}catch{setSaveStatus('error')}}},[game,entries])
 
   function begin(profile:Profile,death:DeathMode){
@@ -120,7 +120,7 @@ export default function App(){
     setEntries(old=>[...old,{kind:'command' as const,text:label,...(arrival?{scene:{name:arrival.name,description:arrival.description??'Oscuridad.'}}:{})},...narrativeMessages(pack,game,intent,result).map(text=>({kind:result.accepted?'system' as const:'error' as const,text}))].slice(-300))
     if(result.accepted){setGame(result.state);if(intent.target&&current?.entities[intent.target])setReference(intent.target);if(result.state.location!==game.location){setSelection(undefined);setStealth(false)}}
     setClarifications([]);setCommand('');setHistoryIndex(-1);setMobileOpen(false)
-    if(window.matchMedia('(max-width:700px)').matches){setSelection(undefined);if(document.activeElement?.closest('#world-tools'))sceneRef.current?.focus({preventScroll:true})}
+    setSelection(undefined);if(document.activeElement?.closest('#world-tools'))sceneRef.current?.focus({preventScroll:true})
   }
   function submit(){
     if(!current||!command.trim()||finished)return
@@ -142,7 +142,7 @@ export default function App(){
     {creation?<CharacterSetup pack={pack} onStart={begin} onBack={()=>setCreation(false)}/>:<section className="launch-card">
       <h2>Elegir aventura</h2>
       <button className={'campaign-choice '+(packId===bloodOlms.id?'active':'')} aria-pressed={packId===bloodOlms.id} onClick={()=>setPackId(bloodOlms.id)}><span className="eyebrow">CAIRN · EXPLORACIÓN Y HORROR</span><strong>Rise of the Blood Olms</strong><span>Una expedición desaparecida en las cavernas del río Silversilk.</span></button>
-      <details className="lab-choice" open={packId===fixture.id||undefined}><summary>Laboratorio de interacción</summary><button className={'campaign-choice '+(packId===fixture.id?'active':'')} aria-pressed={packId===fixture.id} onClick={()=>setPackId(fixture.id)}><strong>Jugar laboratorio</strong><span>Banco de pruebas del motor, sin aventura.</span></button></details>
+      {import.meta.env.DEV&&<details className="lab-choice" open={packId===fixture.id||undefined}><summary>Laboratorio de interacción</summary><button className={'campaign-choice '+(packId===fixture.id?'active':'')} aria-pressed={packId===fixture.id} onClick={()=>setPackId(fixture.id)}><strong>Jugar laboratorio</strong><span>Banco de pruebas del motor, sin aventura.</span></button></details>}
       {pack.adventure&&<p className="muted">Adaptación reducida de <a href={pack.adventure.source.url} target="_blank" rel="noreferrer">{pack.adventure.source.title}</a>, por {pack.adventure.source.author} · {pack.adventure.source.license}</p>}
       <button className="primary" onClick={()=>setCreation(true)}>Crear personaje <span>→</span></button>
     </section>}
@@ -163,6 +163,8 @@ export default function App(){
   const latest=lastCommand<0||ending==='won'?[]:entries.slice(lastCommand)
   const past=lastCommand<0?[]:ending==='won'?entries:entries.slice(0,lastCommand)
   const companion=current.visible.find(c=>current.entities[c.id]?.npc?.following)
+  const description=current.location.description??(!current.location.lit?'Oscuridad. Necesitas una fuente de luz.':'Te encuentras en '+current.location.name+'.')
+  const unmentioned=current.visible.filter(c=>!description.toLocaleLowerCase('es').includes(c.name.toLocaleLowerCase('es'))&&!current.entities[c.id]?.ambient)
   const enemies=current.visible.filter(c=>current.entities[c.id]?.npc?.behavior==='hostile'&&!current.entities[c.id]?.npc?.defeated)
   const goSection=(key:Section)=>{setSelection(undefined);setSection(key);setMobileOpen(open=>key===section?!open:true)}
   const attribution=pack.adventure?<><a href={pack.adventure.source.url} target="_blank" rel="noreferrer">{pack.adventure.source.title}</a> · {pack.adventure.source.author} · {pack.adventure.source.license} · Adaptación reducida</>:'Umbral · Laboratorio técnico'
@@ -170,33 +172,33 @@ export default function App(){
   return <div className="shell play-shell"><Header/><main className="game">
     <section className="main panel">
       <div className="scene-scroll" ref={sceneRef} tabIndex={-1}>
-        <div className="location-title"><div><p className="eyebrow">{pack.name}</p><h1>{current.location.name}</h1></div><div className="clock"><span>INTERVALO</span><strong>{String(current.clock).padStart(2,'0')}</strong></div></div>
-        <div className="zone-status"><span className={'status-dot '+(!current.location.lit?'dim':'')}/>{current.location.lit?'Iluminada':'Oscuridad'}{current.adventure&&<><span className="sep">·</span><span>Protección <strong>{current.adventure.vitals.hp}/{current.adventure.vitals.maxHp}</strong></span><span className="sep">·</span><span>Fuerza <strong>{current.adventure.vitals.strength}/{current.player.strength}</strong></span></>}</div>
+        <div className="location-title"><div><p className="eyebrow">{pack.name}</p><h1>{current.location.name}</h1></div><div className="clock sr-only"><span>INTERVALO</span><strong>{String(current.clock).padStart(2,'0')}</strong></div></div>
+        <div className="zone-status"><span className={'status-dot '+(!current.location.lit?'dim':'')}/>{current.location.lit?'Iluminada':'Oscuridad'}{current.adventure&&<><span className="sep">·</span><span>{current.adventure.vitals.strength<current.player.strength?'Heridas':current.adventure.vitals.hp===0?'Sin protección':'En condiciones'}</span></>}</div>
         <div className="transcript" role="log" aria-label="Resultado de la última acción" aria-live="polite" aria-atomic="true">
           {latest.length>1&&<div className="action-result" data-testid="action-result">{latest.map((e,i)=>renderEntry(e,i))}</div>}
         </div>
         {finished&&current.adventure?<ExpeditionEnding current={current} pack={pack}/>:<div className="present-scene">
           {lastCommand<0&&<><p className="mission-intro">{pack.adventure?.intro??'Banco de pruebas de interacción.'}</p>{pack.adventure?.purposes?.find(p=>p.id===current.player.purpose)&&<p className="mission-purpose">{current.player.name}. {pack.adventure.purposes.find(p=>p.id===current.player.purpose)?.motivation}</p>}<p className="onboarding">Toca un objeto de tu entorno o escribe una acción. Mirar y consultar la mochila no consumen tiempo.</p></>}
-          <p className="scene-description">{describe(current.location.description??(!current.location.lit?'Oscuridad. Necesitas una fuente de luz.':'Te encuentras en '+current.location.name+'.'))}</p>
+          <p className="scene-description">{describe(description)}</p>
           {companion&&<p className="companion-status">{companion.name} te acompaña.</p>}
           {current.location.warning&&<div className="warning">{current.location.warning}</div>}
           {enemies.length>0&&<div className="encounter">{enemies.map(c=><div key={c.id} className="enemy-state"><strong>{c.name}</strong><span>{current.entities[c.id]?.npc?.condition}</span></div>)}{current.adventure?.threatened?<p>La criatura te ha detectado. Una distracción puede darte tiempo para escapar; si te quedas, podría atacarte.</p>:<p>La criatura duerme. Cualquier ruido podría despertarla.</p>}</div>}
           {current.adventure?.threatened&&enemies.length===0&&<div className="threat">Peligro inmediato en la oscuridad. Puedes defenderte o intentar retirarte.</div>}
         </div>}
         {!finished&&<div className="scene-actions" aria-label="Interacciones cercanas">
-          {current.visible.length>0&&<><h3>A tu alrededor</h3><div className="nearby-actions">{current.visible.map(c=><button className="nearby-object" key={c.id} onClick={()=>{setSection('environment');setSelection(c.id);setReference(c.id);setMobileOpen(true)}}>{c.name}<span aria-hidden="true"> ›</span></button>)}</div></>}
+          {unmentioned.length>0&&<><h3>A tu alrededor</h3><div className="nearby-actions">{unmentioned.map(c=><button className="nearby-object" key={c.id} onClick={()=>{setSection('environment');setSelection(c.id);setReference(c.id);setMobileOpen(true)}}>{c.name}<span aria-hidden="true"> ›</span></button>)}</div></>}
           {current.exits.length>0&&<><div className="section-title"><h3>Salidas</h3>{current.adventure&&<button className="sneak" aria-pressed={stealth} onClick={()=>setStealth(v=>!v)}>{stealth?'Sigilo activo':'Ir con sigilo'}</button>}</div><div className="nearby-actions">{current.exits.map(c=><button className="nearby-exit" key={c.id} disabled={!!exitReason(c.id)} title={exitReason(c.id)} onClick={()=>execute({verb:stealth?'sneak':'move',target:c.id},(stealth?'Escabullirse a ':'Ir a ')+c.name)}>{c.name}{exitReason(c.id)&&<small className="action-reason">{exitReason(c.id)}</small>}<span aria-hidden="true"> →</span></button>)}</div></>}
         </div>}
-        {past.length>0&&<details className="history"><summary>Historial de la expedición</summary><div className="history-entries">{past.map((e,i)=>renderEntry(e,i,true))}</div></details>}
+        {past.length>0&&<details className="history"><summary>Crónica de la expedición</summary><div className="history-entries">{past.map((e,i)=>renderEntry(e,i,true))}</div></details>}
       </div>
       <div className="action-dock">
       {finished?<button className="primary" onClick={reset}>Nueva partida <span>→</span></button>:<>
         {clarifications.length>0&&<div className="clarify"><span>¿A cuál te refieres?</span>{clarifications.map(({candidate,command:fixed})=><button key={candidate.id} onClick={()=>{setCommand(fixed);setClarifications([]);input.current?.focus()}}>{candidate.name}</button>)}</div>}
-        <div className="quick-actions">{quick('look','Mirar')}{!current.adventure?.threatened&&quick('wait','Esperar')}{current.adventure?.threatened&&<>{quick('defend','Defenderse')}{current.exits.filter(c=>!exitReason(c.id)).map(c=><button key={c.id} className="retreat-action" onClick={()=>execute({verb:'move',target:c.id},'Retirarse a '+c.name)}>Retirarse a {c.name}</button>)}</>}{current.actions.some(a=>a.intent.verb==='rest')&&quick('rest','Descansar')}{current.adventure?.canFinish&&<button className="finish" title={!current.adventure.rescued?"Puedes volver con la reliquia, pero todavía no has completado el rescate.":undefined} onClick={()=>execute({verb:'finish'},'Terminar expedición')}>Terminar expedición</button>}</div>
+        <div className="quick-actions">{!current.adventure?.threatened&&quick('wait','Esperar')}{current.adventure?.threatened&&<>{quick('defend','Defenderse')}{current.exits.filter(c=>!exitReason(c.id)).map(c=><button key={c.id} className="retreat-action" onClick={()=>execute({verb:'move',target:c.id},'Retirarse a '+c.name)}>Retirarse a {c.name}</button>)}</>}{current.actions.some(a=>a.intent.verb==='rest')&&quick('rest','Descansar')}{current.adventure?.canFinish&&<button className="finish" title={!current.adventure.rescued?"Puedes volver con la reliquia, pero todavía no has completado el rescate.":undefined} onClick={()=>execute({verb:'finish'},'Terminar expedición')}>Terminar expedición</button>}</div>
         <div className="command-area">{command.trim()&&hints.length>0&&<div className="suggestions" aria-label="Sugerencias">{hints.map(h=><button key={h} onClick={()=>{setCommand(h);input.current?.focus()}}>{h}</button>)}</div>}
           <form onSubmit={e=>{e.preventDefault();submit()}}><label htmlFor="command" className="sr-only">Escribe una acción</label><span className="prompt-sign">›</span><input id="command" autoComplete="off" ref={input} value={command} onChange={e=>{setCommand(e.target.value);setClarifications([])}} placeholder="¿Qué haces?" onKeyDown={e=>{if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();if(!history.length)return;const next=e.key==='ArrowUp'?Math.min(history.length-1,historyIndex+1):Math.max(-1,historyIndex-1);setHistoryIndex(next);setCommand(next<0?'':history[history.length-1-next]!)}}}/><button className="submit" type="submit" aria-label="Ejecutar comando">↵</button></form>
           <button className="quiet help" onClick={()=>setHelp(!help)} aria-expanded={help}>{help?'Ocultar':'Ver'} comandos</button>
-          {help&&<div className="catalog">{examples.map(c=><code key={c}>{c}</code>)}</div>}
+          {help&&<div className="catalog">{[...new Set(current.actions.filter(a=>!a.reason&&!a.risky).map(a=>a.command))].slice(0,6).map(c=><button key={c} onClick={()=>{setCommand(c);input.current?.focus()}}>{c}</button>)}<details><summary>Más ejemplos</summary>{examples.slice(0,8).map(c=><code key={c}>{c}</code>)}</details></div>}
         </div>
       </>}
       </div>
@@ -216,6 +218,6 @@ export default function App(){
       </>}
       </div>
     </aside>
-    <nav className="tool-dock" ref={dockRef} aria-label="Herramientas de juego">{sections.map(({id,label})=><button key={id} className={'tool-tab '+(mobileOpen&&section===id?'mobile-active':'')} aria-pressed={section===id} aria-controls="world-tools" onClick={()=>goSection(id)}>{label}</button>)}</nav>
+    <nav className="tool-dock" ref={dockRef} aria-label="Herramientas de juego">{sections.map(({id,label})=><button key={id} className={'tool-tab '+(mobileOpen&&section===id?'mobile-active':'')} aria-pressed={mobileOpen&&section===id} aria-controls="world-tools" onClick={()=>goSection(id)}>{label}</button>)}</nav>
   </main><footer>{attribution}</footer></div>
 }

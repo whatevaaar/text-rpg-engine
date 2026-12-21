@@ -42,7 +42,7 @@ try{
     await tool(page,'Diario')
     assert.match(await page.locator('.right').innerText(),/Qué les ocurrió a los cuatro expedicionarios/)
     await photo(page,'journal-'+width)
-    if(width===390)await page.getByRole('button',{name:'Cerrar panel',exact:true}).click()
+    await page.getByRole('button',{name:'Cerrar panel',exact:true}).click()
     // Sensory commands are genuine zero-cost observations and no duplicate arrival description.
     await play(page,'voy a boca azul')
     assert.equal(await page.locator('.transcript').innerText(),'')
@@ -55,7 +55,7 @@ try{
     assert.equal((await snapshot(page)).state.location,'refugio')
     await page.locator('.inline-object').filter({hasText:'Jhel-Fries'}).click()
     assert.match(await page.getByTestId('object-context').innerText(),/Jhel-Fries/)
-    if(width===390)await page.getByRole('button',{name:'Cerrar panel',exact:true}).click()
+    await page.getByRole('button',{name:'Cerrar panel',exact:true}).click()
     await play(page,'¿Jhel, estás herida?')
     assert.match(await page.getByTestId('action-result').innerText(),/sigue en pie/)
     await play(page,'preguntar a jhel por la reliquia')

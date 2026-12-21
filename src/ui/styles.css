@@ -154,3 +154,29 @@ a{color:var(--accent);text-underline-offset:3px}.campaign-choice{display:grid;ga
 .combine-tool{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:end;margin-top:.75rem}.combine-tool select{width:100%;font-size:.8rem}.combine-tool button{min-height:44px;font-size:.8rem}.inline-object{font:inherit;padding:0;border:0;border-bottom:1px dotted var(--accent);border-radius:0;background:transparent;color:#e5c78c;text-align:left}.inline-object:hover{background:transparent;color:#ffe1a0}
 
 .epilogue{display:grid;gap:.7rem;font:1.1rem/1.6 Georgia,serif;color:#eee0c5}.epilogue p{margin:0}.ending-ledger{margin-top:1rem}
+
+
+/* Reading room: one central page; tools are summoned, not permanently in view. */
+.archive-scene{grid-column:1/-1;flex-basis:100%;font:1rem/1.6 Georgia,serif;color:var(--muted);margin:.3rem 0}
+.history-entries .entry.command{flex-wrap:wrap}
+.scene-actions{display:grid;gap:10px;margin:20px 0}
+.scene-actions h3{font-size:.91rem;color:var(--muted)}
+.nearby-actions{display:flex;flex-wrap:wrap;gap:6px}
+.nearby-actions button{font: .89rem/1.4 Georgia,serif;background:transparent;min-height:42px;padding:.45rem .65rem;border-color:#4d4534;color:#ddc795}
+.nearby-actions button span{color:var(--accent);margin-left:4px}
+.catalog button{font-size:.75rem;padding:5px 8px}
+.catalog details{width:100%;font-size:.76rem;color:var(--muted)}
+.catalog details code{display:inline-block;margin:4px 4px 0 0}
+@media(min-width:701px){
+ .play-shell .game{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"dock" "scene";gap:8px;max-width:1000px;width:100%;margin:16px auto}
+ .play-shell .tool-dock{display:flex;justify-content:flex-end;gap:7px;padding:0}
+ .tool-tab{min-width:90px;background:transparent;min-height:38px}
+ .play-shell .right{display:none;position:absolute;z-index:3;right:0;top:48px;bottom:0;width:min(360px,46%);background:#242117;box-shadow:-12px 0 35px #0008}
+ .play-shell .right.sheet-open{display:flex}
+ .sheet-heading button{display:block}
+ .scene-scroll{padding:35px clamp(28px,6vw,85px) 24px}
+ .action-dock{padding:12px clamp(28px,6vw,85px) 15px}
+ .scene-description{max-width:60ch;font-size:1.48rem}
+ .play-shell .main{background:#201e18}
+}
+@media(max-width:700px){.scene-actions{margin:12px 0}.nearby-actions button{min-height:44px}}
