@@ -58,6 +58,7 @@ export function projectActions(pack:Package,state:State,v:PlayerView):Affordance
           else simple('request','Pedir objeto')
         }
         for(const topic of n.topics)add('ask','Preguntar por '+topic.label,'preguntar a '+c.name+' por '+topic.label,{target:c.id,topic:topic.id})
+        if(state.entities[c.id]?.npc?.autonomous&&!v.adventure.threatened)for(const food of v.inventory.filter(x=>v.entities[x.id]?.consumable))withTool('give','Ofrecer '+food.name,food.id,'dar '+food.name+' a '+c.name)
         if(n.following){add('stay','Sugerir que espere','pedir espera a '+c.name,{target:c.id});add('guard','Sugerir que vigile','pedir vigilancia a '+c.name,{target:c.id})}
       }
       if(n.behavior==='hostile'&&!n.asleep&&!n.distracted)for(const tool of v.inventory.filter(x=>{const item=v.entities[x.id]!;return item.portable&&!item.light&&!item.armor&&item.charges===undefined}))

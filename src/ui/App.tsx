@@ -180,7 +180,7 @@ export default function App(){
         {finished&&current.adventure?<ExpeditionEnding current={current} pack={pack}/>:<div className="present-scene">
           {lastCommand<0&&<><p className="mission-intro">{pack.adventure?.intro??'Banco de pruebas de interacción.'}</p>{pack.adventure?.purposes?.find(p=>p.id===current.player.purpose)&&<p className="mission-purpose">{current.player.name}. {pack.adventure.purposes.find(p=>p.id===current.player.purpose)?.motivation}</p>}<p className="onboarding">Toca un objeto de tu entorno o escribe una acción. Mirar y consultar la mochila no consumen tiempo.</p></>}
           <p className="scene-description">{describe(description)}</p>
-          {companion&&<p className="companion-status">{companion.name} te acompaña.</p>}
+          {companion&&<p className="companion-status">{companion.name} te acompaña.{current.entities[companion.id]?.npc?.attitude==='Asustada'?' Parece asustada.':''}</p>}
           {current.location.warning&&<div className="warning">{current.location.warning}</div>}
           {enemies.length>0&&<div className="encounter">{enemies.map(c=><div key={c.id} className="enemy-state"><strong>{c.name}</strong><span>{current.entities[c.id]?.npc?.condition}</span></div>)}{current.adventure?.threatened?<p>La criatura te ha detectado. Una distracción puede darte tiempo para escapar; si te quedas, podría atacarte.</p>:<p>La criatura duerme. Cualquier ruido podría despertarla.</p>}</div>}
           {current.adventure?.threatened&&enemies.length===0&&<div className="threat">Peligro inmediato en la oscuridad. Puedes defenderte o intentar retirarte.</div>}

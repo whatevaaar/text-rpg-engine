@@ -32,6 +32,7 @@ function valid(pack:Package,x:State):boolean{
       !!source?.npc!==!!e.npc||(e.npc&&(!integer(e.npc.hp,0,100)||!integer(e.npc.strength,0,18)||!integer(e.npc.damage,1,20)||!['hostile','cautious','passive'].includes(e.npc.behavior)))||
       (source?.charges!==undefined&&!integer(e.charges,0,source.charges))
   }))return false
+  for(const e of Object.values(x.entities)){const m=e.npc?.mind;if(m&&(!object(m)||!integer(m.trust,0,3)||!integer(m.fear,0,4)||!integer(m.refusals)||typeof m.helped!=='boolean'||!strings(m.knownRooms)||!strings(m.warned)||[...m.knownRooms,...m.warned].some(id=>!pack.locations[id])))return false}
   if(x.visited.some(id=>!pack.locations[id])||x.queue.some(e=>!x.entities[e.target]||!integer(e.due)||!integer(e.sequence)||!['open','on'].includes(e.field)||typeof e.value!=='boolean'))return false
   if(x.paths!==undefined&&(!Array.isArray(x.paths)||x.paths.some(p=>!object(p)||typeof p.from!=='string'||typeof p.to!=='string'||!x.visited.includes(p.from)||!pack.locations[p.from]?.exits.some(e=>e.to===p.to&&e.direction===p.direction))))return false
   if(x.factSources!==undefined&&(!object(x.factSources)||Object.entries(x.factSources).some(([fact,source])=>!x.knownFacts.includes(fact)||!object(source)||!pack.locations[source.location]||!['observation','conversation','discovery'].includes(source.kind)||(source.subject!==undefined&&typeof source.subject!=='string'))))return false
@@ -62,7 +63,7 @@ export function loadSession(packs:readonly Package[],storage:Pick<Storage,'getIt
     for(const [id,entity] of Object.entries(x.entities)){
       const template=pack.entities[id]!
       entity.ambient=template.ambient;entity.sensory=template.sensory;entity.aliases=[...template.aliases];entity.description=template.description;entity.inspectFact=template.inspectFact;entity.inspectVariants=template.inspectVariants;entity.text=template.text;entity.unlockFact=template.unlockFact
-      if(entity.npc&&template.npc){entity.npc.topics=template.npc.topics?structuredClone(template.npc.topics):undefined;entity.npc.talk=template.npc.talk;entity.npc.talkVariants=template.npc.talkVariants;entity.npc.fact=template.npc.fact;entity.npc.refuse=template.npc.refuse}
+      if(entity.npc&&template.npc){entity.npc.autonomous=template.npc.autonomous;entity.npc.topics=template.npc.topics?structuredClone(template.npc.topics):undefined;entity.npc.talk=template.npc.talk;entity.npc.talkVariants=template.npc.talkVariants;entity.npc.fact=template.npc.fact;entity.npc.refuse=template.npc.refuse}
     }
     const entries=Array.isArray(payload.entries)?payload.entries.filter((e:Entry)=>object(e)&&['system','command','error'].includes(e.kind)&&typeof e.text==='string').slice(-300):[]
     return {state:x,entries}

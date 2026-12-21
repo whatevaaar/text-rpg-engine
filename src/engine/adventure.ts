@@ -1,5 +1,5 @@
 import {damage,rollDie,type RiskRules} from './rules'
-import type {DialogueVariant,Condition,Effect,Entity,GameEvent,Id,Intent,Npc,Package,PlayerView,Result,State,Vitals} from './types'
+import type {CompanionMind,DialogueVariant,Condition,Effect,Entity,GameEvent,Id,Intent,Npc,Package,PlayerView,Result,State,Vitals} from './types'
 type Ops={
   baseStep:(pack:Package,state:State,intent:Intent,rules:RiskRules)=>Result;
   view:(pack:Package,state:State)=>PlayerView;
@@ -32,6 +32,8 @@ export function adventureStep(pack:Package,original:State,intent:Intent,rules:Ri
   const prop=(id:Id,field:'open'|'locked'|'on'|'hidden',value:boolean)=>emit({type:'property',id,field,value})
   const relocate=(id:Id,to:Id)=>emit({type:'relocate',id,from:state.entities[id]!.location,to})
   const npc=(id:Id,patch:Partial<Npc>)=>emit({type:'npc',id,patch})
+  const mind=(e:Entity):CompanionMind=>e.npc?.mind??{trust:0,fear:0,knownRooms:[e.location],warned:[],helped:false,refusals:0}
+  const remember=(e:Entity,patch:Partial<CompanionMind>)=>{if(e.npc?.autonomous)npc(e.id,{mind:{...mind(e),...patch}})}
   const vitals=(patch:Partial<Vitals>)=>emit({type:'vitals',vitals:{...j().vitals,...patch}})
   const roll=(die:number)=>{const r=rollDie(state.rngState,die);emit({type:'roll',die,value:r.value,nextRng:r.nextRng});return r.value}
   const saving=(attribute:number)=>{const r=rules.risk(state.rngState,attribute);emit({type:'roll',die:20,value:r.roll,nextRng:r.nextRng});return r.success}
@@ -97,8 +99,8 @@ export function adventureStep(pack:Package,original:State,intent:Intent,rules:Ri
       moved=true;loud=intent.verb!=='sneak'
       for(const e of Object.values(state.entities))if(e.npc?.following&&!e.npc.defeated&&e.location===initialLocation){
         if(pack.locations[exit.to]!.gas||Object.values(state.entities).some(other=>other.location===exit.to&&living(other)&&other.npc?.behavior==='hostile')){
-          npc(e.id,{following:false,waiting:true,guarding:false});messages.push(e.name+' se niega a cruzar un acceso peligroso y se queda atrás.')
-        }else {relocate(e.id,exit.to);messages.push(e.name+' te acompaña.')}
+          remember(e,{fear:Math.min(4,mind(e).fear+1),refusals:mind(e).refusals+1});npc(e.id,{following:false,waiting:true,guarding:false});messages.push(e.name+' se niega a cruzar un acceso peligroso y se queda atrás.')
+        }else {remember(e,{knownRooms:[...new Set([...mind(e).knownRooms,exit.to])]});relocate(e.id,exit.to);messages.push(e.name+' te acompaña.')}
       }
       for(const e of Object.values(state.entities))if(e.location!==state.location&&(e.npc?.alerted||e.npc?.distracted))npc(e.id,{alerted:false,distracted:false})
     }
@@ -121,13 +123,13 @@ export function adventureStep(pack:Package,original:State,intent:Intent,rules:Ri
         if(!n||n.defeated||n.behavior==='hostile')return stop('No parece dispuesto a conversar.')
         if(!n.talk)return stop('No responde con palabras.')
         cost=n.trustFlag&&!j().flags[n.trustFlag]?1:0
-        if(n.trustFlag)flag(n.trustFlag,true);const reply=dialogue(pack.entities[id]?.npc?.talkVariants);const detail=reply?reply.fact:n.fact;if(detail)fact(detail,'conversation');messages.push(reply?.text??n.talk);break
+        if(n.trustFlag){if(!j().flags[n.trustFlag])remember(target,{trust:Math.max(1,mind(target).trust)});flag(n.trustFlag,true)};const reply=dialogue(pack.entities[id]?.npc?.talkVariants);const detail=reply?reply.fact:n.fact;if(detail)fact(detail,'conversation');messages.push(reply?.text??n.talk);break
       case 'ask':{
         if(!n||n.defeated||n.behavior==='hostile')return stop('No parece dispuesto a conversar.')
         const topic=n.topics?.find(t=>t.id===intent.topic)
         if(!topic)return stop('No tiene respuesta para ese tema.')
         cost=n.trustFlag&&!j().flags[n.trustFlag]?1:0
-        if(n.trustFlag)flag(n.trustFlag,true)
+        if(n.trustFlag){if(!j().flags[n.trustFlag])remember(target,{trust:Math.max(1,mind(target).trust)});flag(n.trustFlag,true)}
         const reply=dialogue(pack.entities[id]?.npc?.topics?.find(t=>t.id===topic.id)?.variants)
         const detail=reply?reply.fact:topic.fact;if(detail)fact(detail,'conversation')
         messages.push(reply?.text??topic.text);break
@@ -155,15 +157,24 @@ export function adventureStep(pack:Package,original:State,intent:Intent,rules:Ri
         if(state.attempts.includes(key))return stop('Necesitas cambiar de estrategia. Prueba conversar.')
         const r=rules.risk(state.rngState,state.player.will)
         emit({type:'risk',roll:r.roll,threshold:state.player.will,nextRng:r.nextRng,key});cost=1
-        if(r.success){flag(n.trustFlag,true);messages.push(target.name+' acepta confiar en ti.')}
+        if(r.success){remember(target,{trust:Math.max(2,mind(target).trust)});flag(n.trustFlag,true);messages.push(target.name+' acepta confiar en ti.')}
         else messages.push(target.name+' no se deja convencer.')
         break
       }
       case 'invite':
         if(!n||n.defeated||n.behavior!=='cautious')return stop('No acepta acompañarte.')
         if(n.following)return stop('Ya te acompaña.')
-        if((n.trustFlag&&!j().flags[n.trustFlag])||hostiles().length||n.hp<1)return stop(n.refuse??'No confía en que sea seguro seguirte.')
+        if((n.trustFlag&&!j().flags[n.trustFlag])||hostiles().length||n.hp<1||(n.autonomous&&mind(target).fear>=4&&mind(target).trust<2&&!pack.locations[state.location]!.safe))return stop(n.refuse??'No confía en que sea seguro seguirte.')
         npc(id,{following:true,waiting:false,guarding:false});cost=1;messages.push(target.name+' acepta acompañarte.');break
+      case 'give':{
+        if(!n?.autonomous||n.defeated||n.behavior!=='cautious'||!held(tool)||!tool?.consumable)return stop('No acepta ese objeto.')
+        if(hostiles().length)return stop(target.name+' no puede detenerse ahora.')
+        relocate(tool.id,'@consumed');cost=1
+        remember(target,{trust:Math.min(3,mind(target).trust+1),fear:Math.max(0,mind(target).fear-2),helped:true})
+        const max=pack.entities[id]?.npc?.strength??n.strength
+        npc(id,{strength:Math.min(max,n.strength+1)})
+        messages.push(target.name+' acepta '+tool.name+'. Parece más tranquila.');break
+      }
       case 'request':
         if(!n||n.defeated||!n.gift||state.entities[n.gift]?.location!==id)return stop('No tiene un objeto que ofrecerte.')
         if(n.behavior==='hostile'||n.trustFlag&&!j().flags[n.trustFlag])return stop('Primero tendrás que ganarte su confianza.')
@@ -225,6 +236,20 @@ export function adventureStep(pack:Package,original:State,intent:Intent,rules:Ri
       if(guard){npc(guard.id,{guarding:false,waiting:true});messages.push(guard.name+' te advierte de la acometida desde su puesto.');hurt(roll(4));continue}
       messages.push(ops.illuminated(pack,state)?e.name+' te ataca.':'Recibes una acometida en la oscuridad.')
       hurt(roll(defending?4:n.damage))
+    }
+    // Companion policy uses only the current room and its own remembered route.
+    if(!defeated)for(const companion of Object.values(state.entities)){
+      const n=companion.npc;if(!n?.autonomous||!n.following||n.defeated||companion.location!==state.location||!hostiles().length)continue
+      const m=mind(companion),fear=Math.min(4,m.fear+1)
+      const warned=m.warned.includes(state.location)
+      remember(companion,{fear,warned:warned?m.warned:[...m.warned,state.location]})
+      if(!warned)messages.push(companion.name+' te advierte del peligro y busca una salida.')
+      if(fear>=3&&m.trust<2){
+        const exit=pack.locations[state.location]!.exits.find(x=>m.knownRooms.includes(x.to)&&pack.locations[x.to]?.safe&&(!x.door||state.entities[x.door]?.open)&&(!x.hiddenUntil||j().flags[x.hiddenUntil])&&!Object.values(state.entities).some(e=>e.location===x.to&&e.npc?.behavior==='hostile'&&!e.npc.defeated))
+        npc(companion.id,{following:false,waiting:true,guarding:false})
+        if(exit){relocate(companion.id,exit.to);messages.push(companion.name+' se retira a '+pack.locations[exit.to]!.name+'.')}
+        else messages.push(companion.name+' deja de seguirte y busca protección aquí.')
+      }
     }
   }
   return {accepted:true,state,events,messages,timeCost:cost}
