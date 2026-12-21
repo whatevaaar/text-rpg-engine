@@ -66,6 +66,9 @@ try{
     if(mode==='UI')await photo(page,'onboarding-'+width)
     for(const [i,[text,ui]] of route.entries()){
       if(mode==='UI'||(mode==='híbrido'&&i%2===0))await ui(page);else await cmd(page,text)
+      try{
+        await page.waitForFunction(({i})=>{const s=JSON.parse(localStorage.getItem('text-rpg-engine:save:v1')).state;return i===15?s.journey.ending==='won':s.clock===i+1},{i},{timeout:2500})
+      }catch(error){throw new Error(width+' '+mode+' step '+i+' ('+text+'): '+await page.locator('.main').innerText(),{cause:error})}
     }
     await page.getByRole('heading',{name:'Expedición completada',exact:true}).waitFor()
     const ending=await page.locator('.end-card').innerText()

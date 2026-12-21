@@ -38,7 +38,7 @@ export type Interaction = {
   effects:Effect[]; message:string; time:number; loud?:boolean; blocked?:string; offer?:boolean; offerFact?:string;
 }
 export type Adventure = {
-  intro:string; objective:string; inquiries?:{id:Id;question:string;after:string[];resolvedBy?:string[];resolvedFlag?:Id}[]; purposes?:{id:Id;label:string;motivation:string}[]; system:'cairn'; inventoryLimit:number; relic:Id; returnTo:Id;
+  intro:string; objective:string; epilogue?:{lost:string;restored:string;unrestored:string}; inquiries?:{id:Id;question:string;after:string[];resolvedBy?:string[];resolvedFlag?:Id}[]; purposes?:{id:Id;label:string;motivation:string}[]; system:'cairn'; inventoryLimit:number; relic:Id; returnTo:Id;
   companion?:Id; restorationFlag?:Id; source:{title:string;author:string;url:string;license:string}; interactions:Interaction[];
 }
 export type Package = { id: Id; version: number; name: string; start: Id; locations: Record<Id, Location>; entities: Record<Id, Entity>; adventure?:Adventure }
@@ -78,6 +78,6 @@ export type PlayerView = {
   actions:Affordance[]; inquiries?:{id:Id;question:string;resolved:boolean}[]; map:{nodes:{id:Id;name:string;visited:boolean}[];paths:KnownPath[]}; evidence:{text:string;source?:{location:string;subject?:string;kind:FactSource['kind']}}[];
   location: {id:Id; name:string; lit:boolean; description?:string; warning?:string; safe?:boolean}; clock:number; player:Profile; visible:Candidate[]; inventory:Candidate[];
   exits:Candidate[]; knownLocations:{id:Id;name:string}[]; knownFacts:string[]; entities: Record<Id,PlayerEntity>;
-  adventure?:{objective:string;hasRelic:boolean;rescued:boolean;restored:boolean;canFinish:boolean;inventoryLimit:number;threatened:boolean;vitals:Vitals;ending:Journey['ending'];deathMode:DeathMode;setbacks:number}
+  adventure?:{objective:string;hasRelic:boolean;rescued:boolean;companionKnown:boolean;restored:boolean;canFinish:boolean;inventoryLimit:number;threatened:boolean;vitals:Vitals;ending:Journey['ending'];deathMode:DeathMode;setbacks:number}
 }
 export type Result = {accepted:boolean; state: State; events: GameEvent[]; messages: string[]; timeCost:number}

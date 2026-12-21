@@ -1,4 +1,4 @@
-import {narrativeMessages} from '../engine/narrative'
+import {expeditionEpilogue,narrativeMessages} from '../engine/narrative'
 import {KnownMap} from './KnownMap'
 import {useEffect,useRef,useState} from 'react'
 import type {Candidate,DeathMode,Intent,Package,PlayerView,Profile,State,Verb} from '../engine/types'
@@ -18,7 +18,7 @@ type Section='environment'|'inventory'|'map'|'character'|'journal'
 const sections:ReadonlyArray<{id:Section;label:string}>=[{id:'environment',label:'Entorno'},{id:'inventory',label:'Mochila'},{id:'map',label:'Mapa'},{id:'journal',label:'Diario'},{id:'character',label:'Ficha'}]
 type Execute=(intent:Intent,label:string)=>void
 
-function Header(){return <header className="topbar"><div className="wordmark"><span className="mark">U</span><div><strong>UMBRAL</strong><small>FICCIÓN INTERACTIVA</small></div></div><span className="build">V 0.2 RC</span></header>}
+function Header(){return <header className="topbar"><div className="wordmark"><span className="mark">U</span><div><strong>UMBRAL</strong><small>FICCIÓN INTERACTIVA</small></div></div><span className="build">V 0.3 RC</span></header>}
 function CharacterSetup({pack,onStart,onBack}:{pack:Package;onStart:(profile:Profile,death:DeathMode)=>void;onBack:()=>void}){
   const [purpose,setPurpose]=useState(pack.adventure?.purposes?.[0]?.id??'')
   const [mode,setMode]=useState<'guided'|'manual'>('guided')
@@ -53,12 +53,12 @@ function Objectives({current}:{current:PlayerView}){
   if(!a)return null
   return <div className="objectives"><h3>Encargo</h3><p>{a.objective}</p>{a.hasRelic&&<p className="journal-note">La reliquia está en tu mochila.</p>}{a.rescued&&<p className="journal-note">La superviviente está a salvo.</p>}{a.restored&&<p className="journal-note">El agua volvió a las raíces.</p>}{!!current.inquiries?.filter(q=>!q.resolved).length&&<><h3>Preguntas abiertas</h3><ul className="inquiries">{current.inquiries.filter(q=>!q.resolved).map(q=><li key={q.id}>{q.question}</li>)}</ul></>}</div>
 }
-function ExpeditionEnding({current}:{current:PlayerView}){
+function ExpeditionEnding({current,pack}:{current:PlayerView;pack:Package}){
   const a=current.adventure!
   const won=a.ending==='won'
   return <section className={'end-card expedition-ending '+(!won?'lost':'')} aria-label="Resultado de la expedición" aria-live="polite">
     <h2>{won?'Expedición completada':'Fin de la expedición'}</h2>
-    <p>{won?current.player.name+' regresa al campamento con la reliquia.':current.player.name+' ha sido derrotado. La expedición no puede continuar.'}</p>
+    <div className="epilogue">{expeditionEpilogue(pack,current).map(text=><p key={text}>{text}</p>)}</div>
     <dl className="ending-ledger">
       <div><dt>Reliquia</dt><dd>{won?'Entregada':a.hasRelic?'Recuperada, sin entregar':'No recuperada'}</dd></div>
       <div><dt>Rescate</dt><dd>{a.rescued?'Superviviente a salvo':'No completado'}</dd></div>
@@ -145,7 +145,7 @@ export default function App(){
       {pack.adventure&&<p className="muted">Adaptación reducida de <a href={pack.adventure.source.url} target="_blank" rel="noreferrer">{pack.adventure.source.title}</a>, por {pack.adventure.source.author} · {pack.adventure.source.license}</p>}
       <button className="primary" onClick={()=>setCreation(true)}>Crear personaje <span>→</span></button>
     </section>}
-  </main><footer>UMBRAL · 0.2 RC · Sin generación narrativa en ejecución</footer></div>
+  </main><footer>UMBRAL · 0.3 RC · Sin generación narrativa en ejecución</footer></div>
   const chosen=(section==='inventory'?current.inventory:current.visible).find(c=>c.id===selection)
   const hints=suggestions(command,current)
   const object=(c:Candidate)=>{const e=current.entities[c.id];return <button key={c.id} disabled={finished} className={'object '+(chosen?.id===c.id?'selected':'')} onClick={()=>{setSelection(c.id);setReference(c.id)}}><span className={'object-dot '+(e?.npc?'npc-dot':'')}/><span>{c.name}{e?.npc?.following&&<small> · acompaña</small>}{e?.npc?.waiting&&<small> · {e.npc.guarding?'vigila':'espera aquí'}</small>}{e?.npc?.behavior==='hostile'&&<small> · {e.npc.condition.toLowerCase()}</small>}{e?.npc?.defeated&&e.npc.behavior!=='hostile'&&<small> · derrotado</small>}{e?.light&&e.on&&<small> · encendida</small>}{e?.charges!==undefined&&<small> · {e.charges} cargas</small>}</span><span className="subtle">›</span></button>}
@@ -174,12 +174,12 @@ export default function App(){
         <div className="transcript" role="log" aria-label="Resultado de la última acción" aria-live="polite" aria-atomic="true">
           {latest.length>1&&<div className="action-result" data-testid="action-result">{latest.map(renderEntry)}</div>}
         </div>
-        {finished&&current.adventure?<ExpeditionEnding current={current}/>:<div className="present-scene">
+        {finished&&current.adventure?<ExpeditionEnding current={current} pack={pack}/>:<div className="present-scene">
           {lastCommand<0&&<><p className="mission-intro">{pack.adventure?.intro??'Banco de pruebas de interacción.'}</p>{pack.adventure?.purposes?.find(p=>p.id===current.player.purpose)&&<p className="mission-purpose">{current.player.name}. {pack.adventure.purposes.find(p=>p.id===current.player.purpose)?.motivation}</p>}<p className="onboarding">Toca un objeto de tu entorno o escribe una acción. Mirar y consultar la mochila no consumen tiempo.</p></>}
           <p className="scene-description">{describe(current.location.description??(!current.location.lit?'Oscuridad. Necesitas una fuente de luz.':'Te encuentras en '+current.location.name+'.'))}</p>
           {companion&&<p className="companion-status">{companion.name} te acompaña.</p>}
           {current.location.warning&&<div className="warning">{current.location.warning}</div>}
-          {enemies.length>0&&<div className="encounter">{enemies.map(c=><div key={c.id} className="enemy-state"><strong>{c.name}</strong><span>{current.entities[c.id]?.npc?.condition}</span></div>)}{current.adventure?.threatened?<p>Estás expuesto. Defenderte reduce el daño probable; retirarte puede fallar. Distraer consume un turno y deja el objeto en el suelo.</p>:<p>El adversario está dormido. Evita hacer ruido si quieres pasar inadvertido.</p>}</div>}
+          {enemies.length>0&&<div className="encounter">{enemies.map(c=><div key={c.id} className="enemy-state"><strong>{c.name}</strong><span>{current.entities[c.id]?.npc?.condition}</span></div>)}{current.adventure?.threatened?<p>La criatura te ha detectado. Una distracción puede darte tiempo para escapar; si te quedas, podría atacarte.</p>:<p>La criatura duerme. Cualquier ruido podría despertarla.</p>}</div>}
           {current.adventure?.threatened&&enemies.length===0&&<div className="threat">Peligro inmediato en la oscuridad. Puedes defenderte o intentar retirarte.</div>}
         </div>}
         {!finished&&<div className="scene-actions" aria-label="Interacciones cercanas">
@@ -191,7 +191,7 @@ export default function App(){
       <div className="action-dock">
       {finished?<button className="primary" onClick={reset}>Nueva partida <span>→</span></button>:<>
         {clarifications.length>0&&<div className="clarify"><span>¿A cuál te refieres?</span>{clarifications.map(({candidate,command:fixed})=><button key={candidate.id} onClick={()=>{setCommand(fixed);setClarifications([]);input.current?.focus()}}>{candidate.name}</button>)}</div>}
-        <div className="quick-actions">{quick('look','Mirar')}{!current.adventure?.threatened&&quick('wait','Esperar')}{current.adventure?.threatened&&<>{quick('defend','Defenderse')}{current.exits.filter(c=>!exitReason(c.id)).map(c=><button key={c.id} className="retreat-action" onClick={()=>execute({verb:'move',target:c.id},'Retirarse a '+c.name)}>Retirarse a {c.name}</button>)}</>}{current.actions.some(a=>a.intent.verb==='rest')&&quick('rest','Descansar')}{current.adventure?.canFinish&&<button className="finish" onClick={()=>execute({verb:'finish'},'Terminar expedición')}>Terminar expedición</button>}</div>
+        <div className="quick-actions">{quick('look','Mirar')}{!current.adventure?.threatened&&quick('wait','Esperar')}{current.adventure?.threatened&&<>{quick('defend','Defenderse')}{current.exits.filter(c=>!exitReason(c.id)).map(c=><button key={c.id} className="retreat-action" onClick={()=>execute({verb:'move',target:c.id},'Retirarse a '+c.name)}>Retirarse a {c.name}</button>)}</>}{current.actions.some(a=>a.intent.verb==='rest')&&quick('rest','Descansar')}{current.adventure?.canFinish&&<button className="finish" title={!current.adventure.rescued?"Puedes volver con la reliquia, pero todavía no has completado el rescate.":undefined} onClick={()=>execute({verb:'finish'},'Terminar expedición')}>Terminar expedición</button>}</div>
         <div className="command-area">{command.trim()&&hints.length>0&&<div className="suggestions" aria-label="Sugerencias">{hints.map(h=><button key={h} onClick={()=>{setCommand(h);input.current?.focus()}}>{h}</button>)}</div>}
           <form onSubmit={e=>{e.preventDefault();submit()}}><label htmlFor="command" className="sr-only">Escribe una acción</label><span className="prompt-sign">›</span><input id="command" autoComplete="off" ref={input} value={command} onChange={e=>{setCommand(e.target.value);setClarifications([])}} placeholder="¿Qué haces?" onKeyDown={e=>{if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();if(!history.length)return;const next=e.key==='ArrowUp'?Math.min(history.length-1,historyIndex+1):Math.max(-1,historyIndex-1);setHistoryIndex(next);setCommand(next<0?'':history[history.length-1-next]!)}}}/><button className="submit" type="submit" aria-label="Ejecutar comando">↵</button></form>
           <button className="quiet help" onClick={()=>setHelp(!help)} aria-expanded={help}>{help?'Ocultar':'Ver'} comandos</button>

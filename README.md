@@ -1,4 +1,4 @@
-# Umbral v0.2 RC — ficción interactiva
+# Umbral v0.3 RC — ficción interactiva
 
 Un motor de RPG en español, sin LLM en ejecución. Explora un mundo reactivo con comandos o controles contextuales; las reglas y los objetos determinan las consecuencias, no un árbol de opciones.
 
@@ -25,7 +25,7 @@ Abre `dist/umbral.html` en tu navegador. No requiere servidor ni conexión. El g
 
 Escribe comandos naturales dentro del vocabulario reconocido, o selecciona objetos y salidas en la interfaz. Ejemplos: `mirar`, `examinar mantas`, `buscar en caja de herramientas`, `encender antorcha`, `ir a [lugar]`, `hablar con [persona]`, `usar [herramienta] en [objeto]`, `atacar [adversario]`. Si un nombre es ambiguo se pide aclaración; las acciones inválidas no consumen tiempo. Las tiradas son internas.
 
-### Alcance de v0.2
+### Alcance de v0.3
 
 - Una adaptación reducida de CAS-2 **Rise of the Blood Olms**, con 11 zonas, objetivo principal y dos secundarios, rutas alternativas, obstáculos interactivos, NPCs, combate y desenlaces.
 - Personaje de creación guiada o manual, inventario limitado, iluminación, diario con procedencia y mapa de conexiones observadas.
@@ -64,4 +64,7 @@ No es una implementación completa de Cairn ni toda la aventura original. La cre
 - [ADR 001: parser español](docs/adr/001-parser.md)
 - [Notas de v0.1](docs/RELEASE-0.1.md)
 
-- [Notas de v0.2 RC](docs/RELEASE-0.2.md)
+- [Notas de v0.3 RC](docs/RELEASE-0.2.md)
+
+## Inmersión 0.3
+Diseño y alcance: [plan de seis fases](docs/PLAN-0.3.md). La narrativa se proyecta a partir de estados reales y las preguntas emergen de evidencias. El motor no genera trama ni arte.

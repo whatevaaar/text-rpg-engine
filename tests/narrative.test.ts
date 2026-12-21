@@ -2,7 +2,7 @@ import {expect,it} from 'vitest'
 import {parse} from '../src/parser/spanish'
 import {bloodOlms as p} from '../src/content/blood-olms'
 import {createState,step,view} from '../src/engine/engine'
-import {narrativeMessages} from '../src/engine/narrative'
+import {expeditionEpilogue,narrativeMessages} from '../src/engine/narrative'
 const fresh=()=>createState(p,{name:'I',strength:10,dexterity:10,will:10},1831565813,'setback')
 it('presents arrivals once while preserving mechanical events and scene',()=>{
  const s=fresh(),i={verb:'move',target:'boca'} as const,r=step(p,s,i)
@@ -74,4 +74,41 @@ it('recognizes a single NPC question but still rejects compound actions',()=>{
  expect(parse('¿Jhel, estás herida?',v)).toEqual({kind:'intent',intent:{verb:'ask',target:'jhel',topic:'estado'}})
  expect(parse('Jhel, estás herida y toma una daga',v).kind).toBe('error')
  expect(parse('Jhel, dónde está el tesoro',v).kind).toBe('error')
+})
+it('describes a partial ending without exposing an unknown companion',()=>{
+ const s=fresh()
+ s.entities.reliquia!.location='@player';s.journey!.ending='won'
+ expect(expeditionEpilogue(p,view(p,s)).join()).not.toContain('Jhel-Fries')
+ s.journey!.flags['jhel-contacto']=true
+ expect(expeditionEpilogue(p,view(p,s)).join()).toContain('Vuelves sin Jhel-Fries')
+ s.entities.jhel!.location='campamento';s.journey!.flags['agua-restaurada']=true
+ expect(expeditionEpilogue(p,view(p,s)).join()).toContain('ha llegado contigo a salvo')
+ expect(expeditionEpilogue(p,view(p,s)).join()).toContain('agua vuelve')
+})
+it('plays a complete investigation and rescue using first-person Spanish',()=>{
+ let s=createState(p,{name:'Inés',strength:8,dexterity:14,will:8,purpose:'rescue'},1831565813,'setback')
+ for(const c of ['examino mantas','busco herramientas','tomo pico','voy a boca azul','huelo el aire','campamento','enciendo antorcha','abajo','este','este','examinar cuerpos','excavar muro con pico','este','¿Jhel, estás herida?','preguntar a jhel por lo ocurrido','preguntar a jhel por la reliquia','pedir reliquia a jhel','invitar a jhel','oeste','oeste','oeste','arriba','terminar expedición']){
+   const i=parse(c,view(p,s));expect(i.kind,c).toBe('intent');if(i.kind!=='intent')throw Error(c)
+   const r=step(p,s,i.intent);expect(r.accepted,c+': '+r.messages.join(' ')).toBe(true);s=r.state
+ }
+ expect(s.journey?.ending).toBe('won')
+ expect(view(p,s).adventure?.rescued).toBe(true)
+ expect(view(p,s).inquiries?.find(q=>q.id==='missing')?.resolved).toBe(true)
+ expect(expeditionEpilogue(p,view(p,s)).join()).toContain('Jhel-Fries ha llegado contigo a salvo')
+})
+it('plays a seeded restoration route and proves the spirit responds to the changed world',()=>{
+ const route=['examino mantas','voy a boca azul','huelo el aire','campamento','buscar herramientas','tomar pico','buscar caja de fruta','tomar fruta','encender antorcha','abajo','este','buscar hongos','ir a pozo','hablar con rusal','ir a cámara de murciélagos','este','excavar muro con pico','este','¿Jhel, estás herida?','preguntar a jhel por la reliquia','pedir reliquia a jhel','oeste','escabullirse a guarida','usar reliquia en presa','distraer olm de sangre con fruta','retirarse a atrio','ir a cámara de murciélagos','ir a pozo','hablar con rusal']
+ let successful:number|undefined
+ for(let seed of [1831565813,1,2,3,4,5,6,7,8,9,10,20,100]){
+   let s=createState(p,{name:'Inés',strength:8,dexterity:14,will:8},seed,'permadeath')
+   let messages:string[]=[]
+   for(const c of route){
+     const i=parse(c,view(p,s));if(i.kind!=='intent')break
+     const r=step(p,s,i.intent);if(!r.accepted)break
+     s=r.state;messages=r.messages
+   }
+   if(s.location==='pozo'&&s.journey?.flags['agua-restaurada']&&messages.join().includes('ha vuelto')){successful=seed;break}
+ }
+ expect(successful).toBeDefined()
+ console.log('Restoration route seed:',successful)
 })
